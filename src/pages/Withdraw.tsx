@@ -1,14 +1,35 @@
-import { useState } from "react";
-import { TelegramHeader } from "@/components/TelegramHeader";
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { ArrowLeft } from "lucide-react";
 import { UserProfile } from "@/components/UserProfile";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { supabase } from "@/integrations/supabase/client";
 
 export const Withdraw = () => {
+  const navigate = useNavigate();
   const [withdrawAmount, setWithdrawAmount] = useState("");
-  const availablePoints = 572;
-  const conversionRate = 20; // 1 point = 20 Ton
+  const [availablePoints, setAvailablePoints] = useState(10000); // Testing balance
+  const [conversionRate, setConversionRate] = useState(20);
+
+  useEffect(() => {
+    loadConversionRate();
+  }, []);
+
+  const loadConversionRate = async () => {
+    const { data } = await supabase
+      .from('swap_rates')
+      .select('rate')
+      .eq('from_currency', 'points')
+      .eq('to_currency', 'ton')
+      .eq('is_active', true)
+      .single();
+
+    if (data) {
+      setConversionRate(data.rate);
+    }
+  };
 
   const handleWithdraw = () => {
     const amount = parseFloat(withdrawAmount);
@@ -25,7 +46,17 @@ export const Withdraw = () => {
   return (
     <div className="min-h-screen bg-background">
       <div className="flex items-center justify-between p-4 bg-telegram-header">
-        <h1 className="text-foreground text-xl font-bold">EchoEARN</h1>
+        <div className="flex items-center">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => navigate("/home")}
+            className="text-white hover:bg-white/10 mr-2"
+          >
+            <ArrowLeft className="h-5 w-5" />
+          </Button>
+          <h1 className="text-white text-xl font-bold">EchoEARN</h1>
+        </div>
         <UserProfile name="Dev Watkins" username="@devwatkin" />
       </div>
       

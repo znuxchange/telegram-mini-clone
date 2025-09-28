@@ -6,22 +6,23 @@ interface TelegramHeaderProps {
 }
 
 export const TelegramHeader = ({ showClose = false, onClose }: TelegramHeaderProps) => {
+  if (!showClose) {
+    return null; // Remove unwanted headers
+  }
+  
   return (
     <div className="flex items-center justify-between p-4 bg-telegram-header">
       <div className="flex items-center">
-        {showClose && (
-          <button 
-            onClick={onClose}
-            className="text-telegram-blue text-sm font-medium mr-4"
-          >
-            Close
-          </button>
-        )}
+        <button 
+          onClick={onClose}
+          className="text-telegram-blue text-sm font-medium mr-4"
+        >
+          Close
+        </button>
       </div>
       
       <div className="text-center">
-        <h1 className="text-foreground text-lg font-semibold">EchoEARN</h1>
-        <p className="text-muted-foreground text-xs">mini app</p>
+        <h1 className="text-foreground text-lg font-semibold">mini app</h1>
       </div>
       
       <button className="p-2">

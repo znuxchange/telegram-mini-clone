@@ -34,7 +34,7 @@ export const Profile = () => {
   ];
 
   const aboutItems = [
-    { label: "Support", action: () => {} },
+    { label: "Support", action: () => navigate("/support") },
     { label: "FAQs", action: () => navigate("/faqs") },
     { label: "Privacy & Policy", action: () => navigate("/privacy-policy") },
   ];

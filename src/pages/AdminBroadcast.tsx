@@ -56,8 +56,14 @@ export const AdminBroadcast = () => {
 
       if (error) throw error;
 
-      // In a real implementation, you would send via Telegram bot
-      // For now, we'll just record it in the database
+      // Send via Telegram bot
+      await supabase.functions.invoke('telegram-bot', {
+        body: {
+          action: 'broadcast',
+          message: message,
+          users: users?.map(u => u.telegram_id) || []
+        }
+      });
 
       toast({
         title: "Broadcast Sent",

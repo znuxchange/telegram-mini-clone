@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react";
-import { TelegramHeader } from "@/components/TelegramHeader";
 import { UserProfile } from "@/components/UserProfile";
 import { BottomNavigation } from "@/components/BottomNavigation";
 import { Button } from "@/components/ui/button";

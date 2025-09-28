@@ -74,7 +74,7 @@ export const Earn = () => {
     if (!canClaim) return;
 
     try {
-      const rewardAmount = Math.floor(Math.random() * 100) + 50; // Random reward 50-150
+      const rewardAmount = Math.floor(Math.random() * 41) + 10; // Random reward 10-50
       const today = new Date().toISOString().split('T')[0];
       const mockUserId = '00000000-0000-0000-0000-000000000000';
       

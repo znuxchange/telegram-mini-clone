@@ -1,20 +1,35 @@
-import { TelegramHeader } from "@/components/TelegramHeader";
+import { useNavigate } from "react-router-dom";
+import { ArrowLeft } from "lucide-react";
 import { UserProfile } from "@/components/UserProfile";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 
 export const Advertise = () => {
+  const navigate = useNavigate();
+  const availablePoints = 10000; // Testing balance
+  
   const handleOpenSupport = () => {
     window.open('https://t.me/echoearn_support', '_blank');
   };
 
   return (
     <div className="min-h-screen bg-background">
-      <TelegramHeader showClose />
-      
       <div className="flex items-center justify-between p-4 bg-telegram-header">
-        <h1 className="text-foreground text-xl font-bold">EchoEARN</h1>
-        <UserProfile name="Dev Watkins" username="@devwatkin" />
+        <div className="flex items-center">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => navigate("/home")}
+            className="text-white hover:bg-white/10 mr-2"
+          >
+            <ArrowLeft className="h-5 w-5" />
+          </Button>
+          <h1 className="text-white text-xl font-bold">EchoEARN</h1>
+        </div>
+        <div className="flex items-center space-x-4">
+          <span className="text-white text-sm">{availablePoints} pts</span>
+          <UserProfile name="Dev Watkins" username="@devwatkin" />
+        </div>
       </div>
       
       <div className="p-4">

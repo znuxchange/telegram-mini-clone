@@ -47,15 +47,8 @@ export const Tasks = () => {
   };
 
   const handleJoinTask = async (task) => {
-    if (task.task_type === 'TG' && task.channel_link) {
-      window.open(task.channel_link, '_blank');
-    } else if (task.task_type === 'FB' && task.facebook_link) {
-      window.open(task.facebook_link, '_blank');
-    } else if (task.task_type === 'WEB' && task.website_link) {
-      window.open(task.website_link, '_blank');
-    } else if (task.task_type === 'TT' && task.other_link) {
-      window.open(task.other_link, '_blank');
-    }
+    const link = task.channel_link || task.facebook_link || task.website_link || task.other_link || '#';
+    window.open(link, '_blank');
   };
 
   const handleClaimReward = async (task) => {
@@ -131,12 +124,12 @@ export const Tasks = () => {
                     <div className="flex space-x-2">
                       {!isCompleted ? (
                         <>
-                          <Button
-                            onClick={() => handleJoinTask(task)}
-                            className="bg-background text-foreground border border-border flex-1"
-                          >
-                            Join
-                          </Button>
+                           <Button
+                             onClick={() => handleJoinTask(task)}
+                             className="bg-background text-foreground border border-border flex-1"
+                           >
+                             Join
+                           </Button>
                           <Button
                             onClick={() => handleClaimReward(task)}
                             variant="outline"

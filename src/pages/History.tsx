@@ -1,27 +1,44 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { TelegramHeader } from "@/components/TelegramHeader";
 import { UserProfile } from "@/components/UserProfile";
 import { BottomNavigation } from "@/components/BottomNavigation";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { supabase } from "@/integrations/supabase/client";
 
 type Tab = "earnings" | "withdrawals";
 
-const earningsData = [
-  { id: 1, type: "Daily Reward", date: "9/2/2025", amount: "+30" },
-  { id: 2, type: "Daily Reward", date: "9/1/2025", amount: "+15" },
-  { id: 3, type: "Daily Reward", date: "9/1/2025", amount: "+15" },
-  { id: 4, type: "Daily Reward", date: "9/1/2025", amount: "+15" },
-  { id: 5, type: "Daily Reward", date: "9/1/2025", amount: "+15" },
-  { id: 6, type: "Daily Reward", date: "9/1/2025", amount: "+15" },
-  { id: 7, type: "Daily Reward", date: "9/1/2025", amount: "+15" },
-  { id: 8, type: "Daily Reward", date: "9/1/2025", amount: "+15" },
-];
-
 export const History = () => {
   const [activeTab, setActiveTab] = useState<Tab>("earnings");
+  const [earnings, setEarnings] = useState([]);
+  const [withdrawals, setWithdrawals] = useState([]);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  const loadData = async () => {
+    const mockUserId = '00000000-0000-0000-0000-000000000000';
+    
+    // Load earnings
+    const { data: earningsData } = await supabase
+      .from('earnings')
+      .select('*')
+      .eq('user_id', mockUserId)
+      .order('created_at', { ascending: false });
+
+    setEarnings(earningsData || []);
+
+    // Load withdrawals
+    const { data: withdrawalsData } = await supabase
+      .from('withdrawal_requests')
+      .select('*')
+      .eq('user_id', mockUserId)
+      .order('created_at', { ascending: false });
+
+    setWithdrawals(withdrawalsData || []);
+  };
 
   return (
     <div className="min-h-screen bg-background pb-20">
@@ -37,10 +54,7 @@ export const History = () => {
           <div className="flex mb-6">
             <Button
               variant={activeTab === "withdrawals" ? "default" : "ghost"}
-              onClick={() => {
-                setActiveTab("withdrawals");
-                navigate("/withdrawals");
-              }}
+              onClick={() => setActiveTab("withdrawals")}
               className="flex-1 mr-2"
             >
               Withdrawals
@@ -55,15 +69,36 @@ export const History = () => {
           </div>
           
           <div className="space-y-4">
-            {earningsData.map((earning) => (
-              <div key={earning.id} className="flex items-center justify-between py-3 border-b border-border last:border-b-0">
-                <div>
-                  <h3 className="font-semibold text-foreground">{earning.type}</h3>
-                  <p className="text-muted-foreground text-sm">{earning.date}</p>
-                </div>
-                <span className="text-success font-bold">{earning.amount}</span>
-              </div>
-            ))}
+            {activeTab === "earnings" ? (
+              earnings.length === 0 ? (
+                <p className="text-center text-muted-foreground">No earnings yet</p>
+              ) : (
+                earnings.map((earning) => (
+                  <div key={earning.id} className="flex items-center justify-between py-3 border-b border-border last:border-b-0">
+                    <div>
+                      <h3 className="font-semibold text-foreground">{earning.description || earning.source}</h3>
+                      <p className="text-muted-foreground text-sm">{new Date(earning.created_at).toLocaleDateString()}</p>
+                    </div>
+                    <span className="text-success font-bold">+{earning.amount}</span>
+                  </div>
+                ))
+              )
+            ) : (
+              withdrawals.length === 0 ? (
+                <p className="text-center text-muted-foreground">No withdrawals yet</p>
+              ) : (
+                withdrawals.map((withdrawal) => (
+                  <div key={withdrawal.id} className="flex items-center justify-between py-3 border-b border-border last:border-b-0">
+                    <div>
+                      <h3 className="font-semibold text-foreground">Withdrawal - {withdrawal.payment_method}</h3>
+                      <p className="text-muted-foreground text-sm">{new Date(withdrawal.created_at).toLocaleDateString()}</p>
+                      <p className="text-muted-foreground text-xs">Status: {withdrawal.status}</p>
+                    </div>
+                    <span className="font-bold text-foreground">-{withdrawal.amount}</span>
+                  </div>
+                ))
+              )
+            )}
           </div>
         </Card>
       </div>

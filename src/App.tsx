@@ -18,6 +18,8 @@ import { AdminUsers } from "./pages/AdminUsers";
 import { AdminTasks } from "./pages/AdminTasks";
 import { AdminBroadcast } from "./pages/AdminBroadcast";
 import { AdminSwap } from "./pages/AdminSwap";
+import { WalletSetup } from "./pages/WalletSetup";
+import { Support } from "./pages/Support";
 import { History } from "./pages/History";
 import { Withdrawals } from "./pages/Withdrawals";
 import { InviteFriends } from "./pages/InviteFriends";
@@ -56,6 +58,8 @@ const App = () => (
           <Route path="/my-team" element={<MyTeam />} />
           <Route path="/faqs" element={<FAQs />} />
           <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+          <Route path="/wallet-setup" element={<WalletSetup />} />
+          <Route path="/support" element={<Support />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>
