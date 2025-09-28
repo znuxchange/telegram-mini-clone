@@ -8,7 +8,7 @@ import { useToast } from "@/hooks/use-toast";
 
 declare global {
   interface Window {
-    show_9894214: () => Promise<void>;
+    [key: string]: () => Promise<void>;
   }
 }
 
@@ -21,23 +21,46 @@ export const Ads = () => {
     canWatchAd: true
   });
   const [timeUntilReset, setTimeUntilReset] = useState("");
+  const [montegId, setMontegId] = useState<string>("");
   const { toast } = useToast();
 
   useEffect(() => {
+    loadMontegId();
     loadAdsData();
-    loadMontegScript();
     const interval = setInterval(checkAdStatus, 1000);
     return () => clearInterval(interval);
   }, []);
 
-  const loadMontegScript = () => {
+  const loadMontegId = async () => {
+    try {
+      const { data, error } = await supabase
+        .from("settings")
+        .select("value")
+        .eq("key", "monteg_id")
+        .maybeSingle();
+
+      if (error) throw error;
+
+      const id = data?.value;
+      if (id) {
+        setMontegId(id);
+        loadMontegScript(id);
+      } else {
+        console.warn("No Monteg ID configured");
+      }
+    } catch (error) {
+      console.error("Error loading Monteg ID:", error);
+    }
+  };
+
+  const loadMontegScript = (id: string) => {
     if (document.getElementById("monteg-sdk")) return; // prevent duplicates
 
     const script = document.createElement("script");
     script.id = "monteg-sdk";
-    script.src = "https://libtl.com/sdk.js"; // ✅ use https
-    script.setAttribute("data-zone", "9894214");
-    script.setAttribute("data-sdk", "show_9894214");
+    script.src = "https://libtl.com/sdk.js";
+    script.setAttribute("data-zone", id);
+    script.setAttribute("data-sdk", `show_${id}`);
     document.head.appendChild(script);
   };
 
@@ -97,6 +120,15 @@ export const Ads = () => {
   };
 
   const handleStartEarning = async () => {
+    if (!montegId) {
+      toast({
+        title: "Configuration Error", 
+        description: "Monteg ID not configured. Please contact support.",
+        variant: "destructive"
+      });
+      return;
+    }
+
     if (!adsData.canWatchAd) {
       toast({
         title: "Daily limit reached",
@@ -108,8 +140,9 @@ export const Ads = () => {
 
     try {
       // Step 1: Show Monteg ad
-      if (typeof window.show_9894214 === "function") {
-        await window.show_9894214();
+      const showAdFunction = window[`show_${montegId}`];
+      if (typeof showAdFunction === "function") {
+        await showAdFunction();
       } else {
         toast({
           title: "Ad not ready",

@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { TelegramHeader } from "@/components/TelegramHeader";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { DollarSign, Users, CheckSquare, Megaphone, ArrowRightLeft } from "lucide-react";
+import { DollarSign, Users, CheckSquare, Megaphone, ArrowRightLeft, Settings } from "lucide-react";
 
 const adminSections = [
   { icon: DollarSign, label: "Withdrawal Requests", color: "bg-red-600", path: "/admin/withdrawals" },
@@ -11,6 +11,7 @@ const adminSections = [
   { icon: CheckSquare, label: "Tasks", color: "bg-green-600", path: "/admin/tasks" },
   { icon: Megaphone, label: "Broadcast", color: "bg-purple-600", path: "/admin/broadcast" },
   { icon: ArrowRightLeft, label: "Swap", color: "bg-orange-600", path: "/admin/swap" },
+  { icon: Settings, label: "ADS Settings", color: "bg-yellow-600", path: "/admin/ads-settings" },
 ];
 
 export const AdminPanel = () => {

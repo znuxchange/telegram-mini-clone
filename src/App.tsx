@@ -18,6 +18,7 @@ import { AdminUsers } from "./pages/AdminUsers";
 import { AdminTasks } from "./pages/AdminTasks";
 import { AdminBroadcast } from "./pages/AdminBroadcast";
 import { AdminSwap } from "./pages/AdminSwap";
+import { AdminAdsSettings } from "./pages/AdminAdsSettings";
 import { WalletSetup } from "./pages/WalletSetup";
 import { Support } from "./pages/Support";
 import { History } from "./pages/History";
@@ -52,6 +53,7 @@ const App = () => (
           <Route path="/admin/tasks" element={<AdminTasks />} />
           <Route path="/admin/broadcast" element={<AdminBroadcast />} />
           <Route path="/admin/swap" element={<AdminSwap />} />
+          <Route path="/admin/ads-settings" element={<AdminAdsSettings />} />
           <Route path="/history" element={<History />} />
           <Route path="/withdrawals" element={<Withdrawals />} />
           <Route path="/invite-friends" element={<InviteFriends />} />
