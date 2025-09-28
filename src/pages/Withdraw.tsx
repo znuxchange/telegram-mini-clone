@@ -1,0 +1,87 @@
+import { useState } from "react";
+import { TelegramHeader } from "@/components/TelegramHeader";
+import { UserProfile } from "@/components/UserProfile";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+
+export const Withdraw = () => {
+  const [withdrawAmount, setWithdrawAmount] = useState("");
+  const availablePoints = 572;
+  const conversionRate = 20; // 1 point = 20 Ton
+
+  const handleWithdraw = () => {
+    const amount = parseFloat(withdrawAmount);
+    if (amount >= 1000) {
+      console.log(`Withdrawing ${amount} points`);
+    }
+  };
+
+  const calculateTon = () => {
+    const amount = parseFloat(withdrawAmount) || 0;
+    return (amount / conversionRate).toFixed(2);
+  };
+
+  return (
+    <div className="min-h-screen bg-background">
+      <div className="flex items-center justify-between p-4 bg-telegram-header">
+        <h1 className="text-foreground text-xl font-bold">EchoEARN</h1>
+        <UserProfile name="Dev Watkins" username="@devwatkin" />
+      </div>
+      
+      <div className="p-4 space-y-6">
+        <Card className="bg-card p-6">
+          <h3 className="text-foreground text-lg font-semibold mb-6">Withdraw</h3>
+          
+          <div className="bg-secondary rounded-xl p-6 text-center mb-6">
+            <p className="text-muted-foreground mb-2">Available Points</p>
+            <p className="text-3xl font-bold text-foreground">{availablePoints}</p>
+          </div>
+          
+          <div className="space-y-4">
+            <div>
+              <label className="text-foreground font-medium mb-2 block">Amount to Withdraw</label>
+              <Input
+                type="number"
+                placeholder="Enter amount"
+                value={withdrawAmount}
+                onChange={(e) => setWithdrawAmount(e.target.value)}
+                className="bg-background border-border text-foreground"
+              />
+            </div>
+            
+            <div className="text-center py-4">
+              <p className="text-2xl font-bold text-foreground">= {calculateTon()} Ton</p>
+              <p className="text-muted-foreground text-sm">Amount to be received</p>
+            </div>
+            
+            <Card className="bg-secondary p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-foreground font-medium">Wallet</p>
+                  <p className="text-muted-foreground text-sm">No binance details added</p>
+                </div>
+                <Button variant="outline" className="border-border text-foreground">
+                  Add
+                </Button>
+              </div>
+            </Card>
+            
+            <Button
+              onClick={handleWithdraw}
+              disabled={!withdrawAmount || parseFloat(withdrawAmount) < 1000}
+              className="w-full bg-background text-foreground border border-border py-3 text-lg font-medium hover:bg-accent disabled:opacity-50"
+            >
+              Place Withdrawal
+            </Button>
+            
+            <div className="text-center text-muted-foreground text-sm space-y-1">
+              <p>Minimum withdrawal: 1,000 points</p>
+              <p>Processing time: 24-48 hours</p>
+            </div>
+          </div>
+        </Card>
+      </div>
+    </div>
+  );
+};
