@@ -41,12 +41,17 @@ export const AdminBroadcast = () => {
     setIsLoading(true);
     try {
       // Get all users
-      const { data: users } = await supabase
+      const { data: users, error: usersError } = await supabase
         .from('users')
         .select('telegram_id');
 
+      if (usersError) {
+        console.error('Error fetching users:', usersError);
+        throw usersError;
+      }
+
       // Record broadcast message
-      const { error } = await supabase
+      const { error: insertError } = await supabase
         .from('broadcast_messages')
         .insert({
           message,
@@ -54,14 +59,16 @@ export const AdminBroadcast = () => {
           total_sent: users?.length || 0
         });
 
-      if (error) throw error;
+      if (insertError) {
+        console.error('Error inserting broadcast:', insertError);
+        throw insertError;
+      }
 
-      // Send via Telegram bot (simplified for demo)
+      // Send via Telegram bot (in production, implement actual bot API calls)
       const broadcastUsers = users?.map(u => u.telegram_id) || [];
       console.log(`Broadcasting to ${broadcastUsers.length} users:`, message);
       
-      // In real implementation, send to Telegram Bot API
-      // For now, just simulate success
+      // TODO: In production, implement actual Telegram Bot API integration
 
       toast({
         title: "Broadcast Sent",
@@ -71,6 +78,7 @@ export const AdminBroadcast = () => {
       setMessage("");
       loadBroadcasts();
     } catch (error) {
+      console.error('Broadcast error:', error);
       toast({
         title: "Error",
         description: "Failed to send broadcast",

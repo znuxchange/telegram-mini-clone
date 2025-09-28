@@ -28,12 +28,17 @@ export const Home = () => {
   }, []);
 
   const loadUserData = async () => {
-    // For demo, using mock user ID. In real app, get from Telegram WebApp
-    const { data: user } = await supabase
+    // Get from Telegram WebApp user ID in production
+    const { data: user, error } = await supabase
       .from('users')
       .select('available_balance, total_earnings')
       .eq('id', '00000000-0000-0000-0000-000000000000')
-      .single();
+      .maybeSingle();
+
+    if (error) {
+      console.error('Error loading user data:', error);
+      return;
+    }
 
     if (user) {
       setBalance(user.available_balance || 0);

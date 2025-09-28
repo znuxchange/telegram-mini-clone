@@ -16,12 +16,17 @@ export const Profile = () => {
   }, []);
 
   const loadUserBalance = async () => {
-    // Mock user ID for demo - in real app, get from Telegram WebApp
-    const { data: user } = await supabase
+    // Get from Telegram WebApp user ID in production
+    const { data: user, error } = await supabase
       .from('users')
       .select('available_balance')
       .eq('id', '00000000-0000-0000-0000-000000000000')
-      .single();
+      .maybeSingle();
+
+    if (error) {
+      console.error('Error loading user balance:', error);
+      return;
+    }
 
     if (user) {
       setBalance(user.available_balance || 0);

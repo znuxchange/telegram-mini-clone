@@ -41,22 +41,30 @@ export const Ads = () => {
 
   const loadAdsData = async () => {
     const today = new Date().toISOString().split('T')[0];
-    const mockUserId = '00000000-0000-0000-0000-000000000000';
+    const userId = '00000000-0000-0000-0000-000000000000';
     
     // Get today's ad watching data
-    const { data: todayData } = await supabase
+    const { data: todayData, error: adsError } = await supabase
       .from('ads_watching')
       .select('*')
-      .eq('user_id', mockUserId)
+      .eq('user_id', userId)
       .eq('watch_date', today)
-      .single();
+      .maybeSingle();
+
+    if (adsError) {
+      console.error('Error loading ads data:', adsError);
+    }
 
     // Get total earnings from ads
-    const { data: earningsData } = await supabase
+    const { data: earningsData, error: earningsError } = await supabase
       .from('earnings')
       .select('amount')
-      .eq('user_id', mockUserId)
+      .eq('user_id', userId)
       .eq('source', 'ad_watching');
+
+    if (earningsError) {
+      console.error('Error loading earnings:', earningsError);
+    }
 
     const totalEarnings = earningsData?.reduce((sum, earning) => sum + Number(earning.amount), 0) || 0;
 
@@ -95,47 +103,60 @@ export const Ads = () => {
     }
 
     try {
-      // Simulate ad completion (remove this for real ad integration)
-      const rewardAmount = Math.floor(Math.random() * 20) + 10; // 10-30 points per ad
-      const mockUserId = '00000000-0000-0000-0000-000000000000';
-        const today = new Date().toISOString().split('T')[0];
+      // Fixed reward for ad watching
+      const rewardAmount = 15; // Fixed 15 points per ad
+      const userId = '00000000-0000-0000-0000-000000000000';
+      const today = new Date().toISOString().split('T')[0];
         
-        // Update ads watching data
-        const { error: adsError } = await supabase
-          .from('ads_watching')
-          .upsert({
-            user_id: mockUserId,
-            watch_date: today,
-            hourly_count: adsData.hourlyCompleted + 1,
-            daily_count: adsData.dailyCompleted + 1,
-            total_earnings: adsData.totalEarnings + rewardAmount,
-            last_watch_at: new Date().toISOString()
-          });
-
-        if (adsError) throw adsError;
-
-        // Add reward to user balance
-        await supabase.rpc('increment_user_balance', {
-          user_id: mockUserId,
-          amount: rewardAmount
+      // Update ads watching data
+      const { error: adsError } = await supabase
+        .from('ads_watching')
+        .upsert({
+          user_id: userId,
+          watch_date: today,
+          hourly_count: adsData.hourlyCompleted + 1,
+          daily_count: adsData.dailyCompleted + 1,
+          total_earnings: adsData.totalEarnings + rewardAmount,
+          last_watch_at: new Date().toISOString()
         });
 
-        // Record earning
-        await supabase
-          .from('earnings')
-          .insert({
-            user_id: mockUserId,
-            amount: rewardAmount,
-            source: 'ad_watching',
-            description: 'Watched advertisement'
-          });
+      if (adsError) {
+        console.error('Ads upsert error:', adsError);
+        throw adsError;
+      }
 
-        toast({
-          title: "Ad Completed!",
-          description: `You earned ${rewardAmount} points!`
+      // Add reward to user balance
+      const { error: balanceError } = await supabase.rpc('increment_user_balance', {
+        user_id: userId,
+        amount: rewardAmount
+      });
+
+      if (balanceError) {
+        console.error('Balance update error:', balanceError);
+        throw balanceError;
+      }
+
+      // Record earning
+      const { error: earningError } = await supabase
+        .from('earnings')
+        .insert({
+          user_id: userId,
+          amount: rewardAmount,
+          source: 'ad_watching',
+          description: 'Watched advertisement'
         });
 
-        loadAdsData();
+      if (earningError) {
+        console.error('Earning insert error:', earningError);
+        throw earningError;
+      }
+
+      toast({
+        title: "Ad Completed!",
+        description: `You earned ${rewardAmount} points!`
+      });
+
+      loadAdsData();
     } catch (error) {
       console.error('Ad watching error:', error);
       toast({

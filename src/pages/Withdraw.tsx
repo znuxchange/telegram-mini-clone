@@ -34,11 +34,16 @@ export const Withdraw = () => {
   };
 
   const loadUserWallet = async () => {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('users')
       .select('binance_id, email, available_balance')
       .eq('id', '00000000-0000-0000-0000-000000000000')
-      .single();
+      .maybeSingle();
+
+    if (error) {
+      console.error('Error loading user wallet:', error);
+      return;
+    }
 
     if (data) {
       setUserWallet({

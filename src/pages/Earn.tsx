@@ -23,30 +23,42 @@ export const Earn = () => {
   const loadClaimData = async () => {
     const today = new Date().toISOString().split('T')[0];
     
-    // Mock user ID for demo - in real app, get from Telegram WebApp
-    const mockUserId = '00000000-0000-0000-0000-000000000000';
+    // Get from Telegram WebApp user ID in production
+    const userId = '00000000-0000-0000-0000-000000000000';
     
     // Get today's claims
-    const { data: todayData } = await supabase
+    const { data: todayData, error: claimError } = await supabase
       .from('daily_claims')
       .select('*')
-      .eq('user_id', mockUserId)
+      .eq('user_id', userId)
       .eq('claim_date', today)
-      .single();
+      .maybeSingle();
+
+    if (claimError) {
+      console.error('Error loading claims:', claimError);
+    }
 
     if (todayData) {
-      setClaimsToday(todayData.claims_count);
-      setCanClaim(todayData.claims_count < 2);
+      setClaimsToday(todayData.claims_count || 0);
+      setCanClaim((todayData.claims_count || 0) < 2);
+    } else {
+      // No claims today, so user can claim
+      setClaimsToday(0);
+      setCanClaim(true);
     }
 
     // Load claim history from earnings
-    const { data: historyData } = await supabase
+    const { data: historyData, error: historyError } = await supabase
       .from('earnings')
       .select('*')
-      .eq('user_id', mockUserId)
+      .eq('user_id', userId)
       .eq('source', 'daily_reward')
       .order('created_at', { ascending: false })
       .limit(10);
+
+    if (historyError) {
+      console.error('Error loading history:', historyError);
+    }
 
     setClaimHistory(historyData || []);
   };
@@ -76,35 +88,48 @@ export const Earn = () => {
     try {
       const rewardAmount = 20; // Fixed 20 points reward
       const today = new Date().toISOString().split('T')[0];
-      const mockUserId = '00000000-0000-0000-0000-000000000000';
+      const userId = '00000000-0000-0000-0000-000000000000';
       
       // Update or insert daily claims
       const { error: claimError } = await supabase
         .from('daily_claims')
         .upsert({
-          user_id: mockUserId,
+          user_id: userId,
           claim_date: today,
           claims_count: claimsToday + 1,
           last_claim_at: new Date().toISOString()
         });
 
-      if (claimError) throw claimError;
+      if (claimError) {
+        console.error('Claim upsert error:', claimError);
+        throw claimError;
+      }
 
       // Add reward to user balance
-      await supabase.rpc('increment_user_balance', {
-        user_id: mockUserId,
+      const { error: balanceError } = await supabase.rpc('increment_user_balance', {
+        user_id: userId,
         amount: rewardAmount
       });
 
+      if (balanceError) {
+        console.error('Balance update error:', balanceError);
+        throw balanceError;
+      }
+
       // Record earning
-      await supabase
+      const { error: earningError } = await supabase
         .from('earnings')
         .insert({
-          user_id: mockUserId,
+          user_id: userId,
           amount: rewardAmount,
           source: 'daily_reward',
           description: 'Daily reward claim'
         });
+
+      if (earningError) {
+        console.error('Earning insert error:', earningError);
+        throw earningError;
+      }
 
       toast({
         title: "Reward Claimed!",

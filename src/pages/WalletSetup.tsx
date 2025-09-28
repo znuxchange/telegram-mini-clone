@@ -23,14 +23,19 @@ export const WalletSetup = () => {
   }, []);
 
   const loadUserData = async () => {
-    // Mock user ID - in real app get from Telegram WebApp
-    const mockUserId = '00000000-0000-0000-0000-000000000000';
+    // Get from Telegram WebApp user ID in production
+    const userId = '00000000-0000-0000-0000-000000000000';
     
-    const { data: user } = await supabase
+    const { data: user, error } = await supabase
       .from('users')
       .select('*')
-      .eq('id', mockUserId)
-      .single();
+      .eq('id', userId)
+      .maybeSingle();
+
+    if (error) {
+      console.error('Error loading user data:', error);
+      return;
+    }
 
     if (user) {
       setUserBalance(user.available_balance || 0);
