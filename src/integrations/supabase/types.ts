@@ -340,7 +340,9 @@ export type Database = {
       users: {
         Row: {
           available_balance: number | null
+          binance_id: string | null
           created_at: string | null
+          email: string | null
           first_name: string | null
           id: string
           last_name: string | null
@@ -351,10 +353,13 @@ export type Database = {
           total_referrals: number | null
           updated_at: string | null
           username: string | null
+          wallet_setup_at: string | null
         }
         Insert: {
           available_balance?: number | null
+          binance_id?: string | null
           created_at?: string | null
+          email?: string | null
           first_name?: string | null
           id?: string
           last_name?: string | null
@@ -365,10 +370,13 @@ export type Database = {
           total_referrals?: number | null
           updated_at?: string | null
           username?: string | null
+          wallet_setup_at?: string | null
         }
         Update: {
           available_balance?: number | null
+          binance_id?: string | null
           created_at?: string | null
+          email?: string | null
           first_name?: string | null
           id?: string
           last_name?: string | null
@@ -379,6 +387,7 @@ export type Database = {
           total_referrals?: number | null
           updated_at?: string | null
           username?: string | null
+          wallet_setup_at?: string | null
         }
         Relationships: [
           {
