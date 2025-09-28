@@ -9,9 +9,10 @@ import { useState, useEffect } from "react";
 
 export const Home = () => {
   const navigate = useNavigate();
-  const [balance, setBalance] = useState(0);
+  const [balance, setBalance] = useState(20000); // Testing balance
   const [userRank, setUserRank] = useState(0);
   const [leaderboard, setLeaderboard] = useState([]);
+  const [conversionRate, setConversionRate] = useState(20);
 
   const quickActions = [
     { label: "Withdraw", action: () => navigate("/withdraw") },
@@ -23,6 +24,7 @@ export const Home = () => {
   useEffect(() => {
     loadUserData();
     loadLeaderboard();
+    loadConversionRate();
   }, []);
 
   const loadUserData = async () => {
@@ -35,6 +37,20 @@ export const Home = () => {
 
     if (user) {
       setBalance(user.available_balance || 0);
+    }
+  };
+
+  const loadConversionRate = async () => {
+    const { data } = await supabase
+      .from('swap_rates')
+      .select('rate')
+      .eq('from_currency', 'points')
+      .eq('to_currency', 'ton')
+      .eq('is_active', true)
+      .single();
+
+    if (data) {
+      setConversionRate(data.rate);
     }
   };
 
@@ -71,10 +87,10 @@ export const Home = () => {
         <Card className="bg-card p-6 text-center">
           <h2 className="text-foreground text-lg font-medium mb-2">Total Balance</h2>
           <p className="text-4xl font-bold text-foreground mb-4">{balance?.toLocaleString() || '0'}</p>
-          <div className="text-muted-foreground text-sm space-y-1">
-            <p>0 friends invited • Rank #{userRank}</p>
-            <p>Conversion rate: 1 point = 20 Ton</p>
-          </div>
+            <div className="text-muted-foreground text-sm space-y-1">
+              <p>0 friends invited • Rank #{userRank}</p>
+              <p>Conversion rate: 1 point = {conversionRate} Ton</p>
+            </div>
         </Card>
         
         <div>

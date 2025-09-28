@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { TelegramHeader } from "@/components/TelegramHeader";
 import { StatusDot } from "@/components/StatusDot";
 import { LoadingSpinner } from "@/components/LoadingSpinner";
 import { Button } from "@/components/ui/button";
@@ -75,8 +74,6 @@ export const JoinChannels = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <TelegramHeader showClose />
-      
       <div className="p-6 max-w-md mx-auto">
         <div className="bg-card rounded-2xl p-6 mt-8">
           <h2 className="text-telegram-blue text-2xl font-semibold text-center mb-4">

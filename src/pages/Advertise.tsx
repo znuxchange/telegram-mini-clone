@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/card";
 
 export const Advertise = () => {
   const navigate = useNavigate();
-  const availablePoints = 10000; // Testing balance
+  const availablePoints = 20000; // Testing balance
   
   const handleOpenSupport = () => {
     window.open('https://t.me/echoearn_support', '_blank');
@@ -27,7 +27,6 @@ export const Advertise = () => {
           <h1 className="text-white text-xl font-bold">EchoEARN</h1>
         </div>
         <div className="flex items-center space-x-4">
-          <span className="text-white text-sm">{availablePoints} pts</span>
           <UserProfile name="Dev Watkins" username="@devwatkin" />
         </div>
       </div>

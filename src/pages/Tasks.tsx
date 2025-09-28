@@ -47,8 +47,29 @@ export const Tasks = () => {
   };
 
   const handleJoinTask = async (task) => {
-    const link = task.channel_link || task.facebook_link || task.website_link || task.other_link || '#';
-    window.open(link, '_blank');
+    let link = '#';
+    
+    // Use the appropriate link based on task type and what's available
+    switch (task.task_type) {
+      case 'TG':
+        link = task.channel_link || '#';
+        break;
+      case 'FB':
+        link = task.facebook_link || '#';
+        break;
+      case 'WEB':
+        link = task.website_link || '#';
+        break;
+      case 'TT':
+        link = task.other_link || '#';
+        break;
+      default:
+        link = task.channel_link || task.facebook_link || task.website_link || task.other_link || '#';
+    }
+    
+    if (link !== '#') {
+      window.open(link, '_blank');
+    }
   };
 
   const handleClaimReward = async (task) => {

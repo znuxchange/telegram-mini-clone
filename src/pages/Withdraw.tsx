@@ -10,11 +10,13 @@ import { supabase } from "@/integrations/supabase/client";
 export const Withdraw = () => {
   const navigate = useNavigate();
   const [withdrawAmount, setWithdrawAmount] = useState("");
-  const [availablePoints, setAvailablePoints] = useState(10000); // Testing balance
+  const [availablePoints, setAvailablePoints] = useState(20000); // Testing balance
   const [conversionRate, setConversionRate] = useState(20);
+  const [userWallet, setUserWallet] = useState({ binanceId: "", email: "" });
 
   useEffect(() => {
     loadConversionRate();
+    loadUserWallet();
   }, []);
 
   const loadConversionRate = async () => {
@@ -28,6 +30,21 @@ export const Withdraw = () => {
 
     if (data) {
       setConversionRate(data.rate);
+    }
+  };
+
+  const loadUserWallet = async () => {
+    const { data } = await supabase
+      .from('users')
+      .select('binance_id, email')
+      .eq('telegram_id', 1)
+      .single();
+
+    if (data) {
+      setUserWallet({
+        binanceId: data.binance_id || "",
+        email: data.email || ""
+      });
     }
   };
 
@@ -90,10 +107,16 @@ export const Withdraw = () => {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-foreground font-medium">Wallet</p>
-                  <p className="text-muted-foreground text-sm">No binance details added</p>
+                  <p className="text-muted-foreground text-sm">
+                    {userWallet.binanceId ? `${userWallet.binanceId} | ${userWallet.email}` : "No binance details added"}
+                  </p>
                 </div>
-                <Button variant="outline" className="border-border text-foreground">
-                  Add
+                <Button 
+                  variant="outline" 
+                  className="border-border text-foreground"
+                  onClick={() => navigate("/wallet-setup")}
+                >
+                  {userWallet.binanceId ? "Edit" : "Add"}
                 </Button>
               </div>
             </Card>
