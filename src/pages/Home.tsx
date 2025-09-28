@@ -16,7 +16,7 @@ export const Home = () => {
   const quickActions = [
     { label: "Withdraw", action: () => navigate("/withdraw") },
     { label: "Advertise", action: () => navigate("/advertise") },
-    { label: "Wallet", action: () => {} },
+    { label: "Wallet", action: () => navigate("/wallet-setup") },
     { label: "History", action: () => navigate("/history") },
   ];
 
