@@ -35,6 +35,108 @@ export type Database = {
         }
         Relationships: []
       }
+      ads_watching: {
+        Row: {
+          daily_count: number | null
+          hourly_count: number | null
+          id: string
+          last_watch_at: string | null
+          total_earnings: number | null
+          user_id: string | null
+          watch_date: string | null
+        }
+        Insert: {
+          daily_count?: number | null
+          hourly_count?: number | null
+          id?: string
+          last_watch_at?: string | null
+          total_earnings?: number | null
+          user_id?: string | null
+          watch_date?: string | null
+        }
+        Update: {
+          daily_count?: number | null
+          hourly_count?: number | null
+          id?: string
+          last_watch_at?: string | null
+          total_earnings?: number | null
+          user_id?: string | null
+          watch_date?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ads_watching_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      broadcast_messages: {
+        Row: {
+          id: string
+          message: string
+          sent_at: string | null
+          sent_by: string | null
+          total_sent: number | null
+        }
+        Insert: {
+          id?: string
+          message: string
+          sent_at?: string | null
+          sent_by?: string | null
+          total_sent?: number | null
+        }
+        Update: {
+          id?: string
+          message?: string
+          sent_at?: string | null
+          sent_by?: string | null
+          total_sent?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "broadcast_messages_sent_by_fkey"
+            columns: ["sent_by"]
+            isOneToOne: false
+            referencedRelation: "admin_users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      daily_claims: {
+        Row: {
+          claim_date: string | null
+          claims_count: number | null
+          id: string
+          last_claim_at: string | null
+          user_id: string | null
+        }
+        Insert: {
+          claim_date?: string | null
+          claims_count?: number | null
+          id?: string
+          last_claim_at?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          claim_date?: string | null
+          claims_count?: number | null
+          id?: string
+          last_claim_at?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "daily_claims_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       earnings: {
         Row: {
           amount: number
@@ -63,6 +165,171 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "earnings_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      swap_rates: {
+        Row: {
+          created_at: string | null
+          from_currency: string
+          id: string
+          is_active: boolean | null
+          rate: number
+          to_currency: string
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          from_currency: string
+          id?: string
+          is_active?: boolean | null
+          rate: number
+          to_currency: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          from_currency?: string
+          id?: string
+          is_active?: boolean | null
+          rate?: number
+          to_currency?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      tasks: {
+        Row: {
+          channel_id: string | null
+          channel_link: string | null
+          channel_username: string | null
+          created_at: string | null
+          description: string | null
+          facebook_link: string | null
+          id: string
+          is_active: boolean | null
+          other_link: string | null
+          reward_amount: number
+          task_type: string
+          title: string
+          updated_at: string | null
+          website_link: string | null
+        }
+        Insert: {
+          channel_id?: string | null
+          channel_link?: string | null
+          channel_username?: string | null
+          created_at?: string | null
+          description?: string | null
+          facebook_link?: string | null
+          id?: string
+          is_active?: boolean | null
+          other_link?: string | null
+          reward_amount?: number
+          task_type: string
+          title: string
+          updated_at?: string | null
+          website_link?: string | null
+        }
+        Update: {
+          channel_id?: string | null
+          channel_link?: string | null
+          channel_username?: string | null
+          created_at?: string | null
+          description?: string | null
+          facebook_link?: string | null
+          id?: string
+          is_active?: boolean | null
+          other_link?: string | null
+          reward_amount?: number
+          task_type?: string
+          title?: string
+          updated_at?: string | null
+          website_link?: string | null
+        }
+        Relationships: []
+      }
+      user_bans: {
+        Row: {
+          banned_at: string | null
+          banned_by: string | null
+          id: string
+          is_banned: boolean | null
+          reason: string | null
+          unbanned_at: string | null
+          user_id: string | null
+        }
+        Insert: {
+          banned_at?: string | null
+          banned_by?: string | null
+          id?: string
+          is_banned?: boolean | null
+          reason?: string | null
+          unbanned_at?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          banned_at?: string | null
+          banned_by?: string | null
+          id?: string
+          is_banned?: boolean | null
+          reason?: string | null
+          unbanned_at?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_bans_banned_by_fkey"
+            columns: ["banned_by"]
+            isOneToOne: false
+            referencedRelation: "admin_users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_bans_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_task_completions: {
+        Row: {
+          completed_at: string | null
+          id: string
+          task_id: string | null
+          user_id: string | null
+          verified: boolean | null
+        }
+        Insert: {
+          completed_at?: string | null
+          id?: string
+          task_id?: string | null
+          user_id?: string | null
+          verified?: boolean | null
+        }
+        Update: {
+          completed_at?: string | null
+          id?: string
+          task_id?: string | null
+          user_id?: string | null
+          verified?: boolean | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_task_completions_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_task_completions_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "users"
@@ -117,6 +384,60 @@ export type Database = {
           {
             foreignKeyName: "users_referred_by_fkey"
             columns: ["referred_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      withdrawal_requests: {
+        Row: {
+          admin_notes: string | null
+          amount: number
+          created_at: string | null
+          id: string
+          payment_method: string
+          processed_at: string | null
+          processed_by: string | null
+          status: string | null
+          user_id: string | null
+          wallet_address: string
+        }
+        Insert: {
+          admin_notes?: string | null
+          amount: number
+          created_at?: string | null
+          id?: string
+          payment_method: string
+          processed_at?: string | null
+          processed_by?: string | null
+          status?: string | null
+          user_id?: string | null
+          wallet_address: string
+        }
+        Update: {
+          admin_notes?: string | null
+          amount?: number
+          created_at?: string | null
+          id?: string
+          payment_method?: string
+          processed_at?: string | null
+          processed_by?: string | null
+          status?: string | null
+          user_id?: string | null
+          wallet_address?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "withdrawal_requests_processed_by_fkey"
+            columns: ["processed_by"]
+            isOneToOne: false
+            referencedRelation: "admin_users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "withdrawal_requests_user_id_fkey"
+            columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "users"
             referencedColumns: ["id"]
