@@ -134,6 +134,17 @@ export const JoinChannels = () => {
             <p>4. You will be automatically redirected once verified</p>
           </div>
         </div>
+        
+        <div className="mt-8 text-center">
+          <Button 
+            variant="ghost" 
+            size="sm"
+            onClick={() => navigate("/admin/login")}
+            className="text-muted-foreground text-xs"
+          >
+            Admin Access
+          </Button>
+        </div>
       </div>
     </div>
   );

@@ -12,13 +12,13 @@ export const Home = () => {
     { label: "Withdraw", action: () => navigate("/withdraw") },
     { label: "Advertise", action: () => navigate("/advertise") },
     { label: "Wallet", action: () => {} },
-    { label: "History", action: () => {} },
+    { label: "History", action: () => navigate("/history") },
   ];
 
   return (
     <div className="min-h-screen bg-background pb-20">
       <div className="flex items-center justify-between p-4 bg-telegram-header">
-        <h1 className="text-foreground text-xl font-bold">EchoEARN</h1>
+        <h1 className="text-white text-xl font-bold">EchoEARN</h1>
         <UserProfile name="Dev Watkins" username="@devwatkin" />
       </div>
       

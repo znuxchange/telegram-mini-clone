@@ -2,55 +2,59 @@
 @tailwind components;
 @tailwind utilities;
 
-/* EchoEARN Telegram Mini App Design System */
+/* EchoEARN Minimal Black & White Design System */
 
 @layer base {
   :root {
-    /* Telegram-style dark theme colors */
-    --background: 222 84% 5%;
-    --foreground: 210 40% 98%;
+    /* Minimal black and white theme */
+    --background: 0 0% 100%;
+    --foreground: 0 0% 0%;
 
-    --card: 217 33% 17%;
-    --card-foreground: 210 40% 98%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 0%;
 
-    --popover: 217 33% 17%;
-    --popover-foreground: 210 40% 98%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 0%;
 
     /* Telegram blue primary */
     --primary: 213 93% 60%;
-    --primary-foreground: 210 40% 98%;
+    --primary-foreground: 0 0% 100%;
 
-    --secondary: 217 33% 17%;
-    --secondary-foreground: 210 40% 98%;
+    --secondary: 0 0% 96%;
+    --secondary-foreground: 0 0% 0%;
 
-    --muted: 217 33% 17%;
-    --muted-foreground: 215 20% 65%;
+    --muted: 0 0% 96%;
+    --muted-foreground: 0 0% 45%;
 
-    --accent: 217 33% 17%;
-    --accent-foreground: 210 40% 98%;
+    --accent: 0 0% 96%;
+    --accent-foreground: 0 0% 0%;
 
-    --destructive: 0 63% 31%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 100%;
 
-    --border: 217 33% 17%;
-    --input: 217 33% 17%;
+    --border: 0 0% 90%;
+    --input: 0 0% 100%;
     --ring: 213 93% 60%;
 
     /* Success green for verified states */
     --success: 142 71% 45%;
-    --success-foreground: 210 40% 98%;
+    --success-foreground: 0 0% 100%;
 
     /* Warning/pending colors */
     --warning: 38 92% 50%;
-    --warning-foreground: 222 84% 5%;
+    --warning-foreground: 0 0% 0%;
 
     /* Status dots */
     --status-red: 0 84% 60%;
     --status-green: 142 71% 45%;
 
-    /* Special telegram header */
-    --telegram-header: 222 84% 5%;
+    /* Black header for strong contrast */
+    --telegram-header: 0 0% 0%;
     --telegram-blue: 213 93% 60%;
+
+    /* Admin panel colors */
+    --admin-card: 220 13% 18%;
+    --admin-card-hover: 220 13% 22%;
 
     --radius: 1rem;
 

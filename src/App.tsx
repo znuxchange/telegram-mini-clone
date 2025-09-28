@@ -11,6 +11,14 @@ import { Ads } from "./pages/Ads";
 import { Profile } from "./pages/Profile";
 import { Withdraw } from "./pages/Withdraw";
 import { Advertise } from "./pages/Advertise";
+import { AdminLogin } from "./pages/AdminLogin";
+import { AdminPanel } from "./pages/AdminPanel";
+import { History } from "./pages/History";
+import { Withdrawals } from "./pages/Withdrawals";
+import { InviteFriends } from "./pages/InviteFriends";
+import { MyTeam } from "./pages/MyTeam";
+import { FAQs } from "./pages/FAQs";
+import { PrivacyPolicy } from "./pages/PrivacyPolicy";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -30,6 +38,14 @@ const App = () => (
           <Route path="/profile" element={<Profile />} />
           <Route path="/withdraw" element={<Withdraw />} />
           <Route path="/advertise" element={<Advertise />} />
+          <Route path="/admin/login" element={<AdminLogin />} />
+          <Route path="/admin" element={<AdminPanel />} />
+          <Route path="/history" element={<History />} />
+          <Route path="/withdrawals" element={<Withdrawals />} />
+          <Route path="/invite-friends" element={<InviteFriends />} />
+          <Route path="/my-team" element={<MyTeam />} />
+          <Route path="/faqs" element={<FAQs />} />
+          <Route path="/privacy-policy" element={<PrivacyPolicy />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>

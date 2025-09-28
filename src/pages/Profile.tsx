@@ -1,25 +1,27 @@
 import { ChevronRight } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { TelegramHeader } from "@/components/TelegramHeader";
 import { UserProfile } from "@/components/UserProfile";
 import { BottomNavigation } from "@/components/BottomNavigation";
 import { Card } from "@/components/ui/card";
 
-const communityItems = [
-  { label: "Invite Friends", action: () => {} },
-  { label: "My Team", action: () => {} },
-];
-
-const aboutItems = [
-  { label: "Support", action: () => {} },
-  { label: "FAQs", action: () => {} },
-  { label: "Privacy & Policy", action: () => {} },
-];
-
 export const Profile = () => {
+  const navigate = useNavigate();
+
+  const communityItems = [
+    { label: "Invite Friends", action: () => navigate("/invite-friends") },
+    { label: "My Team", action: () => navigate("/my-team") },
+  ];
+
+  const aboutItems = [
+    { label: "Support", action: () => {} },
+    { label: "FAQs", action: () => navigate("/faqs") },
+    { label: "Privacy & Policy", action: () => navigate("/privacy-policy") },
+  ];
   return (
     <div className="min-h-screen bg-background pb-20">
       <div className="flex items-center justify-between p-4 bg-telegram-header">
-        <h1 className="text-foreground text-xl font-bold">EchoEARN</h1>
+        <h1 className="text-white text-xl font-bold">EchoEARN</h1>
         <UserProfile name="Dev Watkins" username="@devwatkin" />
       </div>
       
