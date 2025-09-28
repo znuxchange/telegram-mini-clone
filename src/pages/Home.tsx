@@ -4,9 +4,14 @@ import { UserProfile } from "@/components/UserProfile";
 import { BottomNavigation } from "@/components/BottomNavigation";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { supabase } from "@/integrations/supabase/client";
+import { useState, useEffect } from "react";
 
 export const Home = () => {
   const navigate = useNavigate();
+  const [balance, setBalance] = useState(0);
+  const [userRank, setUserRank] = useState(0);
+  const [leaderboard, setLeaderboard] = useState([]);
 
   const quickActions = [
     { label: "Withdraw", action: () => navigate("/withdraw") },
@@ -14,6 +19,46 @@ export const Home = () => {
     { label: "Wallet", action: () => {} },
     { label: "History", action: () => navigate("/history") },
   ];
+
+  useEffect(() => {
+    loadUserData();
+    loadLeaderboard();
+  }, []);
+
+  const loadUserData = async () => {
+    // For demo, using telegram_id = 1. In real app, get from Telegram WebApp
+    const { data: user } = await supabase
+      .from('users')
+      .select('available_balance, total_earnings')
+      .eq('telegram_id', 1)
+      .single();
+
+    if (user) {
+      setBalance(user.available_balance || 0);
+    }
+  };
+
+  const loadLeaderboard = async () => {
+    const { data: users } = await supabase
+      .from('users')
+      .select('id, first_name, username, total_earnings')
+      .order('total_earnings', { ascending: false })
+      .limit(10);
+
+    if (users) {
+      setLeaderboard(users);
+      // Find current user rank (demo user with telegram_id = 1)
+      const { data: allUsers } = await supabase
+        .from('users')
+        .select('id, total_earnings')
+        .order('total_earnings', { ascending: false });
+      
+      if (allUsers) {
+        const currentUserIndex = allUsers.findIndex(u => u.id === users[0]?.id);
+        setUserRank(currentUserIndex + 1);
+      }
+    }
+  };
 
   return (
     <div className="min-h-screen bg-background pb-20">
@@ -25,9 +70,9 @@ export const Home = () => {
       <div className="p-4 space-y-6">
         <Card className="bg-card p-6 text-center">
           <h2 className="text-foreground text-lg font-medium mb-2">Total Balance</h2>
-          <p className="text-4xl font-bold text-foreground mb-4">0</p>
+          <p className="text-4xl font-bold text-foreground mb-4">{balance?.toLocaleString() || '0'}</p>
           <div className="text-muted-foreground text-sm space-y-1">
-            <p>0 friends invited • Rank #648</p>
+            <p>0 friends invited • Rank #{userRank}</p>
             <p>Conversion rate: 1 point = 20 Ton</p>
           </div>
         </Card>
@@ -50,9 +95,27 @@ export const Home = () => {
         
         <div>
           <h3 className="text-foreground text-lg font-semibold mb-4">AdHive Leaderboard Rank</h3>
-          <div className="flex justify-center py-8">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-          </div>
+          <Card className="bg-card p-4">
+            <div className="space-y-3">
+              {leaderboard.map((user, index) => (
+                <div key={user.id} className="flex items-center justify-between p-3 bg-muted rounded-lg">
+                  <div className="flex items-center space-x-3">
+                    <span className="font-bold text-primary">#{index + 1}</span>
+                    <div>
+                      <p className="font-medium text-foreground">
+                        {user.first_name || user.username || 'Anonymous'}
+                      </p>
+                      <p className="text-xs text-muted-foreground">@{user.username || 'user'}</p>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <p className="font-bold text-foreground">{user.total_earnings?.toLocaleString() || '0'}</p>
+                    <p className="text-xs text-muted-foreground">points</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </Card>
         </div>
       </div>
       
