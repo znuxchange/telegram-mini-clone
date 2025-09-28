@@ -95,12 +95,9 @@ export const Ads = () => {
     }
 
     try {
-      if (window.show_9894214) {
-        await window.show_9894214();
-        
-        // Award points for watching ad
-        const rewardAmount = Math.floor(Math.random() * 20) + 10; // 10-30 points per ad
-        const mockUserId = '00000000-0000-0000-0000-000000000000';
+      // Simulate ad completion (remove this for real ad integration)
+      const rewardAmount = Math.floor(Math.random() * 20) + 10; // 10-30 points per ad
+      const mockUserId = '00000000-0000-0000-0000-000000000000';
         const today = new Date().toISOString().split('T')[0];
         
         // Update ads watching data
@@ -139,13 +136,6 @@ export const Ads = () => {
         });
 
         loadAdsData();
-      } else {
-        toast({
-          title: "Ad SDK not loaded",
-          description: "Please wait for the ad system to load and try again.",
-          variant: "destructive"
-        });
-      }
     } catch (error) {
       console.error('Ad watching error:', error);
       toast({

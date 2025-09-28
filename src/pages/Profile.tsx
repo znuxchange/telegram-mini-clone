@@ -20,7 +20,7 @@ export const Profile = () => {
     const { data: user } = await supabase
       .from('users')
       .select('available_balance')
-      .eq('telegram_id', 1)
+      .eq('id', '00000000-0000-0000-0000-000000000000')
       .single();
 
     if (user) {

@@ -10,7 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 export const Withdraw = () => {
   const navigate = useNavigate();
   const [withdrawAmount, setWithdrawAmount] = useState("");
-  const [availablePoints, setAvailablePoints] = useState(20000); // Testing balance
+  const [availablePoints, setAvailablePoints] = useState(0);
   const [conversionRate, setConversionRate] = useState(20);
   const [userWallet, setUserWallet] = useState({ binanceId: "", email: "" });
 
@@ -36,8 +36,8 @@ export const Withdraw = () => {
   const loadUserWallet = async () => {
     const { data } = await supabase
       .from('users')
-      .select('binance_id, email')
-      .eq('telegram_id', 1)
+      .select('binance_id, email, available_balance')
+      .eq('id', '00000000-0000-0000-0000-000000000000')
       .single();
 
     if (data) {
@@ -45,10 +45,16 @@ export const Withdraw = () => {
         binanceId: data.binance_id || "",
         email: data.email || ""
       });
+      setAvailablePoints(data.available_balance || 0);
     }
   };
 
   const handleWithdraw = () => {
+    if (!userWallet.binanceId || !userWallet.email) {
+      alert("must set details before withdrawal");
+      return;
+    }
+    
     const amount = parseFloat(withdrawAmount);
     if (amount >= 1000) {
       console.log(`Withdrawing ${amount} points`);

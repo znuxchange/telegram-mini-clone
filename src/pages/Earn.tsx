@@ -74,7 +74,7 @@ export const Earn = () => {
     if (!canClaim) return;
 
     try {
-      const rewardAmount = Math.floor(Math.random() * 41) + 10; // Random reward 10-50
+      const rewardAmount = 20; // Fixed 20 points reward
       const today = new Date().toISOString().split('T')[0];
       const mockUserId = '00000000-0000-0000-0000-000000000000';
       
@@ -145,7 +145,7 @@ export const Earn = () => {
         <Card className="bg-card p-6">
           <h3 className="text-foreground text-lg font-semibold mb-4">Unlock Reward</h3>
           <p className="text-muted-foreground text-center mb-6">
-            Click unlock to receive random rewards (50-150 points)
+            Click unlock to receive 20 points reward
           </p>
           
           <Button

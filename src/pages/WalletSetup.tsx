@@ -34,9 +34,9 @@ export const WalletSetup = () => {
 
     if (user) {
       setUserBalance(user.available_balance || 0);
-      // Check if user has wallet info (you'd need to add these fields to users table)
-      // For now, simulate based on if they have some data
-      setHasWallet(false); // Set to false for demo
+      setBinanceId(user.binance_id || "");
+      setEmail(user.email || "");
+      setHasWallet(!!(user.binance_id && user.email));
     }
   };
 
@@ -72,8 +72,17 @@ export const WalletSetup = () => {
         });
       }
 
-      // In a real app, you'd save wallet details to the database
-      // For now, just show success
+      // Save wallet details to database
+      const { error: updateError } = await supabase
+        .from('users')
+        .update({ 
+          binance_id: binanceId.trim(),
+          email: email.trim(),
+          wallet_setup_at: new Date().toISOString()
+        })
+        .eq('id', '00000000-0000-0000-0000-000000000000');
+
+      if (updateError) throw updateError;
       
       toast({
         title: "Wallet Saved",

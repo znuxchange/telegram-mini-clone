@@ -9,7 +9,7 @@ import { useState, useEffect } from "react";
 
 export const Home = () => {
   const navigate = useNavigate();
-  const [balance, setBalance] = useState(20000); // Testing balance
+  const [balance, setBalance] = useState(0);
   const [userRank, setUserRank] = useState(0);
   const [leaderboard, setLeaderboard] = useState([]);
   const [conversionRate, setConversionRate] = useState(20);
@@ -28,11 +28,11 @@ export const Home = () => {
   }, []);
 
   const loadUserData = async () => {
-    // For demo, using telegram_id = 1. In real app, get from Telegram WebApp
+    // For demo, using mock user ID. In real app, get from Telegram WebApp
     const { data: user } = await supabase
       .from('users')
       .select('available_balance, total_earnings')
-      .eq('telegram_id', 1)
+      .eq('id', '00000000-0000-0000-0000-000000000000')
       .single();
 
     if (user) {
