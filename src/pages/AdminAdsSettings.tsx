@@ -61,11 +61,11 @@ export const AdminAdsSettings = () => {
     try {
       const { error } = await supabase
         .from("settings")
-        .upsert({
-          key: "monteg_id",
+        .update({
           value: montegId.trim(),
           description: "Monteg Ads ID for displaying advertisements"
-        });
+        })
+        .eq("key", "monteg_id");
 
       if (error) throw error;
 
