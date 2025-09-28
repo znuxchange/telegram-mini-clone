@@ -1,20 +1,166 @@
+import { useState, useEffect } from "react";
 import { TelegramHeader } from "@/components/TelegramHeader";
 import { UserProfile } from "@/components/UserProfile";
 import { BottomNavigation } from "@/components/BottomNavigation";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
+
+declare global {
+  interface Window {
+    show_9894214: () => Promise<void>;
+  }
+}
 
 export const Ads = () => {
-  const handleStartEarning = () => {
-    console.log("Starting earning process...");
+  const [adsData, setAdsData] = useState({
+    totalEarnings: 0,
+    lifetimeCompleted: 0,
+    hourlyCompleted: 0,
+    dailyCompleted: 0,
+    canWatchAd: true
+  });
+  const [timeUntilReset, setTimeUntilReset] = useState("");
+  const { toast } = useToast();
+
+  useEffect(() => {
+    loadAdsData();
+    loadMontegScript();
+    const interval = setInterval(checkAdStatus, 1000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const loadMontegScript = () => {
+    // Load the Monteg SDK
+    const script = document.createElement('script');
+    script.src = '//libtl.com/sdk.js';
+    script.setAttribute('data-zone', '9894214');
+    script.setAttribute('data-sdk', 'show_9894214');
+    document.head.appendChild(script);
+  };
+
+  const loadAdsData = async () => {
+    const today = new Date().toISOString().split('T')[0];
+    const mockUserId = '00000000-0000-0000-0000-000000000000';
+    
+    // Get today's ad watching data
+    const { data: todayData } = await supabase
+      .from('ads_watching')
+      .select('*')
+      .eq('user_id', mockUserId)
+      .eq('watch_date', today)
+      .single();
+
+    // Get total earnings from ads
+    const { data: earningsData } = await supabase
+      .from('earnings')
+      .select('amount')
+      .eq('user_id', mockUserId)
+      .eq('source', 'ad_watching');
+
+    const totalEarnings = earningsData?.reduce((sum, earning) => sum + Number(earning.amount), 0) || 0;
+
+    setAdsData({
+      totalEarnings,
+      lifetimeCompleted: todayData?.daily_count || 0,
+      hourlyCompleted: todayData?.hourly_count || 0,
+      dailyCompleted: todayData?.daily_count || 0,
+      canWatchAd: (todayData?.daily_count || 0) < 60
+    });
+  };
+
+  const checkAdStatus = () => {
+    if (adsData.dailyCompleted >= 60) {
+      const now = new Date();
+      const tomorrow = new Date(now);
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      tomorrow.setHours(0, 0, 0, 0);
+      
+      const timeLeft = tomorrow.getTime() - now.getTime();
+      const hours = Math.floor(timeLeft / (1000 * 60 * 60));
+      const minutes = Math.floor((timeLeft % (1000 * 60 * 60)) / (1000 * 60));
+      
+      setTimeUntilReset(`${hours}h ${minutes}m`);
+    }
+  };
+
+  const handleStartEarning = async () => {
+    if (!adsData.canWatchAd) {
+      toast({
+        title: "Daily limit reached",
+        description: `You've watched all 60 ads for today. Reset in ${timeUntilReset}`,
+        variant: "destructive"
+      });
+      return;
+    }
+
+    try {
+      if (window.show_9894214) {
+        await window.show_9894214();
+        
+        // Award points for watching ad
+        const rewardAmount = Math.floor(Math.random() * 20) + 10; // 10-30 points per ad
+        const mockUserId = '00000000-0000-0000-0000-000000000000';
+        const today = new Date().toISOString().split('T')[0];
+        
+        // Update ads watching data
+        const { error: adsError } = await supabase
+          .from('ads_watching')
+          .upsert({
+            user_id: mockUserId,
+            watch_date: today,
+            hourly_count: adsData.hourlyCompleted + 1,
+            daily_count: adsData.dailyCompleted + 1,
+            total_earnings: adsData.totalEarnings + rewardAmount,
+            last_watch_at: new Date().toISOString()
+          });
+
+        if (adsError) throw adsError;
+
+        // Add reward to user balance
+        await supabase.rpc('increment_user_balance', {
+          user_id: mockUserId,
+          amount: rewardAmount
+        });
+
+        // Record earning
+        await supabase
+          .from('earnings')
+          .insert({
+            user_id: mockUserId,
+            amount: rewardAmount,
+            source: 'ad_watching',
+            description: 'Watched advertisement'
+          });
+
+        toast({
+          title: "Ad Completed!",
+          description: `You earned ${rewardAmount} points!`
+        });
+
+        loadAdsData();
+      } else {
+        toast({
+          title: "Ad SDK not loaded",
+          description: "Please wait for the ad system to load and try again.",
+          variant: "destructive"
+        });
+      }
+    } catch (error) {
+      console.error('Ad watching error:', error);
+      toast({
+        title: "Error",
+        description: "Failed to process ad reward. Please try again.",
+        variant: "destructive"
+      });
+    }
   };
 
   return (
     <div className="min-h-screen bg-background pb-20">
-      <TelegramHeader />
-      
       <div className="flex items-center justify-between p-4 bg-telegram-header">
-        <h1 className="text-foreground text-xl font-bold">EchoEARN</h1>
+        <h1 className="text-white text-xl font-bold">EchoEARN</h1>
         <UserProfile name="Dev Watkins" username="@devwatkin" />
       </div>
       
@@ -24,23 +170,23 @@ export const Ads = () => {
           
           <div className="space-y-4">
             <div className="flex items-center justify-between py-2 border-b border-border">
-              <span className="text-muted-foreground">Daily Tasks Completed</span>
-              <span className="text-foreground font-semibold">0 / 60</span>
-            </div>
-            
-            <div className="flex items-center justify-between py-2 border-b border-border">
-              <span className="text-muted-foreground">Hourly Tasks Completed</span>
-              <span className="text-foreground font-semibold">0 / 20</span>
+              <span className="text-muted-foreground">Total Earnings</span>
+              <span className="text-foreground font-semibold">{adsData.totalEarnings} points</span>
             </div>
             
             <div className="flex items-center justify-between py-2 border-b border-border">
               <span className="text-muted-foreground">Lifetime Completed Tasks</span>
-              <span className="text-foreground font-semibold">0</span>
+              <span className="text-foreground font-semibold">{adsData.lifetimeCompleted}</span>
+            </div>
+            
+            <div className="flex items-center justify-between py-2 border-b border-border">
+              <span className="text-muted-foreground">Hourly Tasks Completed</span>
+              <span className="text-foreground font-semibold">{adsData.hourlyCompleted} / 20</span>
             </div>
             
             <div className="flex items-center justify-between py-2">
-              <span className="text-muted-foreground">Total Earnings</span>
-              <span className="text-foreground font-semibold">0</span>
+              <span className="text-muted-foreground">Daily Tasks Completed</span>
+              <span className="text-foreground font-semibold">{adsData.dailyCompleted} / 60</span>
             </div>
           </div>
         </Card>
@@ -49,15 +195,19 @@ export const Ads = () => {
           <h3 className="text-foreground text-lg font-semibold mb-4 text-center">Start Earning</h3>
           
           <p className="text-muted-foreground text-center text-sm mb-6 leading-relaxed">
-            Click "Start Earning" and then tap "Continue" to open the ad page. 
-            Keep it open for at least 15 seconds before closing to receive your reward.
+            Click "Start Earning" to watch an ad and earn 10-30 points. You can watch up to 60 ads per day.
           </p>
           
           <Button
             onClick={handleStartEarning}
-            className="w-full bg-background text-foreground border border-border py-3 text-lg font-medium hover:bg-accent"
+            disabled={!adsData.canWatchAd}
+            className={`w-full py-3 text-lg font-medium ${
+              !adsData.canWatchAd 
+                ? "bg-muted text-muted-foreground cursor-not-allowed" 
+                : "bg-primary hover:bg-primary/90 text-primary-foreground"
+            }`}
           >
-            Start Earning
+            {adsData.canWatchAd ? "Start Earning" : `Daily limit reached - Reset in ${timeUntilReset}`}
           </Button>
         </Card>
       </div>

@@ -3,13 +3,14 @@ import { useNavigate } from "react-router-dom";
 import { TelegramHeader } from "@/components/TelegramHeader";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { BarChart3, Users, Building2, Megaphone } from "lucide-react";
+import { DollarSign, Users, CheckSquare, Megaphone, ArrowRightLeft } from "lucide-react";
 
 const adminSections = [
-  { icon: BarChart3, label: "Dashboard", color: "bg-blue-600", path: "/admin/dashboard" },
+  { icon: DollarSign, label: "Withdrawal Requests", color: "bg-red-600", path: "/admin/withdrawals" },
   { icon: Users, label: "Users", color: "bg-blue-600", path: "/admin/users" },
-  { icon: Building2, label: "Withdrawals", color: "bg-yellow-600", path: "/admin/withdrawals" },
-  { icon: Megaphone, label: "Broadcast", color: "bg-red-600", path: "/admin/broadcast" },
+  { icon: CheckSquare, label: "Tasks", color: "bg-green-600", path: "/admin/tasks" },
+  { icon: Megaphone, label: "Broadcast", color: "bg-purple-600", path: "/admin/broadcast" },
+  { icon: ArrowRightLeft, label: "Swap", color: "bg-orange-600", path: "/admin/swap" },
 ];
 
 export const AdminPanel = () => {
@@ -28,22 +29,22 @@ export const AdminPanel = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background">
-      <div className="bg-success text-success-foreground p-6">
+    <div className="min-h-screen bg-black">
+      <div className="bg-black text-white p-6">
         <div className="flex items-center justify-between mb-6">
-          <h1 className="text-foreground text-xl font-bold">EchoEARN</h1>
+          <h1 className="text-white text-xl font-bold">EchoEARN</h1>
           <Button 
             variant="ghost" 
             onClick={handleLogout}
-            className="text-foreground hover:bg-white/20"
+            className="text-white hover:bg-white/20"
           >
             Logout
           </Button>
         </div>
         
         <div className="mb-8">
-          <h2 className="text-3xl font-bold text-foreground mb-2">AdHive Admin Panel</h2>
-          <p className="text-muted-foreground">Manage your bot configuration and monitor activity</p>
+          <h2 className="text-3xl font-bold text-white mb-2">AdHive Admin Panel</h2>
+          <p className="text-gray-300">Manage your bot configuration and monitor activity</p>
         </div>
       </div>
       
@@ -54,7 +55,7 @@ export const AdminPanel = () => {
             return (
               <Card
                 key={index}
-                className="p-6 bg-admin-card hover:bg-admin-card-hover text-white cursor-pointer transition-colors"
+                className="p-6 bg-gray-800 hover:bg-gray-700 text-white cursor-pointer transition-colors border-gray-700"
                 onClick={() => navigate(section.path)}
               >
                 <div className="flex flex-col items-center text-center space-y-3">

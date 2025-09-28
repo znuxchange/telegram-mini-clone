@@ -5,7 +5,7 @@ import { Card } from "@/components/ui/card";
 
 export const Advertise = () => {
   const handleOpenSupport = () => {
-    console.log("Opening support...");
+    window.open('https://t.me/echoearn_support', '_blank');
   };
 
   return (

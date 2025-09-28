@@ -1,30 +1,132 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { TelegramHeader } from "@/components/TelegramHeader";
 import { UserProfile } from "@/components/UserProfile";
 import { BottomNavigation } from "@/components/BottomNavigation";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-
-const claimHistory = [
-  { type: "Daily Reward", date: "9/28/2025", points: "+20" },
-  { type: "Daily Reward", date: "9/28/2025", points: "+68" },
-];
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
 
 export const Earn = () => {
-  const [rewardsClaimed, setRewardsClaimed] = useState(0);
-  const [todayClaimed, setTodayClaimed] = useState(true);
+  const [claimsToday, setClaimsToday] = useState(0);
+  const [canClaim, setCanClaim] = useState(true);
+  const [claimHistory, setClaimHistory] = useState([]);
+  const [timeUntilNextClaim, setTimeUntilNextClaim] = useState("");
+  const { toast } = useToast();
 
-  const handleClaimReward = () => {
-    if (!todayClaimed) {
-      setRewardsClaimed(rewardsClaimed + 1);
-      setTodayClaimed(true);
+  useEffect(() => {
+    loadClaimData();
+    const interval = setInterval(checkClaimStatus, 1000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const loadClaimData = async () => {
+    const today = new Date().toISOString().split('T')[0];
+    
+    // Mock user ID for demo - in real app, get from Telegram WebApp
+    const mockUserId = '00000000-0000-0000-0000-000000000000';
+    
+    // Get today's claims
+    const { data: todayData } = await supabase
+      .from('daily_claims')
+      .select('*')
+      .eq('user_id', mockUserId)
+      .eq('claim_date', today)
+      .single();
+
+    if (todayData) {
+      setClaimsToday(todayData.claims_count);
+      setCanClaim(todayData.claims_count < 2);
+    }
+
+    // Load claim history from earnings
+    const { data: historyData } = await supabase
+      .from('earnings')
+      .select('*')
+      .eq('user_id', mockUserId)
+      .eq('source', 'daily_reward')
+      .order('created_at', { ascending: false })
+      .limit(10);
+
+    setClaimHistory(historyData || []);
+  };
+
+  const checkClaimStatus = () => {
+    if (claimsToday >= 2) {
+      const now = new Date();
+      const tomorrow = new Date(now);
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      tomorrow.setHours(0, 0, 0, 0);
+      
+      const timeLeft = tomorrow.getTime() - now.getTime();
+      const hours = Math.floor(timeLeft / (1000 * 60 * 60));
+      const minutes = Math.floor((timeLeft % (1000 * 60 * 60)) / (1000 * 60));
+      
+      setTimeUntilNextClaim(`${hours}h ${minutes}m`);
+      setCanClaim(false);
+    } else {
+      setCanClaim(true);
+      setTimeUntilNextClaim("");
+    }
+  };
+
+  const handleClaimReward = async () => {
+    if (!canClaim) return;
+
+    try {
+      const rewardAmount = Math.floor(Math.random() * 100) + 50; // Random reward 50-150
+      const today = new Date().toISOString().split('T')[0];
+      const mockUserId = '00000000-0000-0000-0000-000000000000';
+      
+      // Update or insert daily claims
+      const { error: claimError } = await supabase
+        .from('daily_claims')
+        .upsert({
+          user_id: mockUserId,
+          claim_date: today,
+          claims_count: claimsToday + 1,
+          last_claim_at: new Date().toISOString()
+        });
+
+      if (claimError) throw claimError;
+
+      // Add reward to user balance
+      await supabase.rpc('increment_user_balance', {
+        user_id: mockUserId,
+        amount: rewardAmount
+      });
+
+      // Record earning
+      await supabase
+        .from('earnings')
+        .insert({
+          user_id: mockUserId,
+          amount: rewardAmount,
+          source: 'daily_reward',
+          description: 'Daily reward claim'
+        });
+
+      toast({
+        title: "Reward Claimed!",
+        description: `You earned ${rewardAmount} points!`
+      });
+
+      setClaimsToday(claimsToday + 1);
+      loadClaimData();
+    } catch (error) {
+      console.error('Claim error:', error);
+      toast({
+        title: "Error",
+        description: "Failed to claim reward. Please try again.",
+        variant: "destructive"
+      });
     }
   };
 
   return (
     <div className="min-h-screen bg-background pb-20">
       <div className="flex items-center justify-between p-4 bg-telegram-header">
-        <h1 className="text-foreground text-xl font-bold">EchoEARN</h1>
+        <h1 className="text-white text-xl font-bold">EchoEARN</h1>
         <UserProfile name="Dev Watkins" username="@devwatkin" />
       </div>
       
@@ -34,45 +136,51 @@ export const Earn = () => {
           
           <div className="bg-secondary rounded-xl p-6 text-center mb-6">
             <p className="text-muted-foreground mb-2">Rewards Remaining</p>
-            <p className="text-3xl font-bold text-foreground">{rewardsClaimed}/2</p>
+            <p className="text-3xl font-bold text-foreground">{claimsToday}/2</p>
           </div>
           
-          <p className="text-muted-foreground text-center">Grab your daily rewards</p>
+          <p className="text-muted-foreground text-center">Grab your daily rewards (up to 2 times per day)</p>
         </Card>
         
         <Card className="bg-card p-6">
           <h3 className="text-foreground text-lg font-semibold mb-4">Unlock Reward</h3>
           <p className="text-muted-foreground text-center mb-6">
-            Click unlock to receive random rewards (10-100 points)
+            Click unlock to receive random rewards (50-150 points)
           </p>
           
           <Button
             onClick={handleClaimReward}
-            disabled={todayClaimed}
+            disabled={!canClaim}
             className={`w-full py-3 ${
-              todayClaimed 
+              !canClaim 
                 ? "bg-muted text-muted-foreground cursor-not-allowed" 
                 : "bg-primary hover:bg-primary/90 text-primary-foreground"
             }`}
           >
-            {todayClaimed ? "Claimed Today" : "Claim Reward"}
+            {canClaim ? "Claim Reward" : claimsToday >= 2 ? `Claimed for today - ${timeUntilNextClaim}` : "Claim Reward"}
           </Button>
         </Card>
         
         <div>
           <h3 className="text-foreground text-lg font-semibold mb-4">Claim History</h3>
           <div className="space-y-3">
-            {claimHistory.map((claim, index) => (
-              <Card key={index} className="bg-card p-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-foreground font-medium">{claim.type}</p>
-                    <p className="text-muted-foreground text-sm">{claim.date}</p>
-                  </div>
-                  <span className="text-success font-bold text-lg">{claim.points}</span>
-                </div>
+            {claimHistory.length === 0 ? (
+              <Card className="bg-card p-4">
+                <p className="text-center text-muted-foreground">No claims yet</p>
               </Card>
-            ))}
+            ) : (
+              claimHistory.map((claim, index) => (
+                <Card key={index} className="bg-card p-4">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-foreground font-medium">Daily Reward</p>
+                      <p className="text-muted-foreground text-sm">{new Date(claim.created_at).toLocaleDateString()}</p>
+                    </div>
+                    <span className="text-success font-bold text-lg">+{claim.amount}</span>
+                  </div>
+                </Card>
+              ))
+            )}
           </div>
         </div>
       </div>

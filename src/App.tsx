@@ -13,6 +13,11 @@ import { Withdraw } from "./pages/Withdraw";
 import { Advertise } from "./pages/Advertise";
 import { AdminLogin } from "./pages/AdminLogin";
 import { AdminPanel } from "./pages/AdminPanel";
+import { AdminWithdrawals } from "./pages/AdminWithdrawals";
+import { AdminUsers } from "./pages/AdminUsers";
+import { AdminTasks } from "./pages/AdminTasks";
+import { AdminBroadcast } from "./pages/AdminBroadcast";
+import { AdminSwap } from "./pages/AdminSwap";
 import { History } from "./pages/History";
 import { Withdrawals } from "./pages/Withdrawals";
 import { InviteFriends } from "./pages/InviteFriends";
@@ -40,6 +45,11 @@ const App = () => (
           <Route path="/advertise" element={<Advertise />} />
           <Route path="/admin/login" element={<AdminLogin />} />
           <Route path="/admin" element={<AdminPanel />} />
+          <Route path="/admin/withdrawals" element={<AdminWithdrawals />} />
+          <Route path="/admin/users" element={<AdminUsers />} />
+          <Route path="/admin/tasks" element={<AdminTasks />} />
+          <Route path="/admin/broadcast" element={<AdminBroadcast />} />
+          <Route path="/admin/swap" element={<AdminSwap />} />
           <Route path="/history" element={<History />} />
           <Route path="/withdrawals" element={<Withdrawals />} />
           <Route path="/invite-friends" element={<InviteFriends />} />

@@ -4,9 +4,29 @@ import { TelegramHeader } from "@/components/TelegramHeader";
 import { UserProfile } from "@/components/UserProfile";
 import { BottomNavigation } from "@/components/BottomNavigation";
 import { Card } from "@/components/ui/card";
+import { supabase } from "@/integrations/supabase/client";
+import { useState, useEffect } from "react";
 
 export const Profile = () => {
   const navigate = useNavigate();
+  const [balance, setBalance] = useState(0);
+
+  useEffect(() => {
+    loadUserBalance();
+  }, []);
+
+  const loadUserBalance = async () => {
+    // Mock user ID for demo - in real app, get from Telegram WebApp
+    const { data: user } = await supabase
+      .from('users')
+      .select('available_balance')
+      .eq('telegram_id', 1)
+      .single();
+
+    if (user) {
+      setBalance(user.available_balance || 0);
+    }
+  };
 
   const communityItems = [
     { label: "Invite Friends", action: () => navigate("/invite-friends") },
@@ -28,7 +48,7 @@ export const Profile = () => {
       <div className="p-4 space-y-6">
         <Card className="bg-card p-6 text-center">
           <h3 className="text-foreground text-lg font-semibold mb-2">Your Balance</h3>
-          <p className="text-4xl font-bold text-foreground">88</p>
+          <p className="text-4xl font-bold text-foreground">{balance?.toLocaleString() || '0'}</p>
         </Card>
         
         <Card className="bg-card p-6">
