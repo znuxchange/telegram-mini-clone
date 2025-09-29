@@ -5,14 +5,17 @@ import { UserProfile } from "@/components/UserProfile";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Withdraw = () => {
   const navigate = useNavigate();
+  const { toast } = useToast();
   const [withdrawAmount, setWithdrawAmount] = useState("");
   const [availablePoints, setAvailablePoints] = useState(0);
   const [conversionRate, setConversionRate] = useState(20);
   const [userWallet, setUserWallet] = useState({ binanceId: "", email: "" });
+  const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
     loadConversionRate();
@@ -54,15 +57,81 @@ export const Withdraw = () => {
     }
   };
 
-  const handleWithdraw = () => {
+  const handleWithdraw = async () => {
     if (!userWallet.binanceId || !userWallet.email) {
-      alert("must set details before withdrawal");
+      toast({
+        title: "Wallet Details Required",
+        description: "Please add your Binance details before withdrawal",
+        variant: "destructive"
+      });
       return;
     }
     
     const amount = parseFloat(withdrawAmount);
-    if (amount >= 1000) {
-      console.log(`Withdrawing ${amount} points`);
+    if (amount < 1000) {
+      toast({
+        title: "Invalid Amount",
+        description: "Minimum withdrawal is 1,000 points",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    if (amount > availablePoints) {
+      toast({
+        title: "Insufficient Balance",
+        description: "You don't have enough points to withdraw",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setIsLoading(true);
+    console.log(`Withdrawing ${amount} points`);
+
+    try {
+      // Create withdrawal request
+      const { error } = await supabase
+        .from('withdrawal_requests')
+        .insert({
+          user_id: '00000000-0000-0000-0000-000000000000',
+          amount: amount,
+          wallet_address: userWallet.binanceId,
+          payment_method: 'binance'
+        });
+
+      if (error) {
+        throw error;
+      }
+
+      // Deduct amount from user's available balance
+      const { error: updateError } = await supabase
+        .from('users')
+        .update({ available_balance: availablePoints - amount })
+        .eq('id', '00000000-0000-0000-0000-000000000000');
+
+      if (updateError) {
+        throw updateError;
+      }
+
+      toast({
+        title: "Withdrawal Request Submitted",
+        description: `Your withdrawal of ${amount} points has been submitted for processing`
+      });
+
+      // Reset form and reload data
+      setWithdrawAmount("");
+      loadUserWallet();
+
+    } catch (error) {
+      console.error('Withdrawal error:', error);
+      toast({
+        title: "Withdrawal Failed",
+        description: "There was an error processing your withdrawal",
+        variant: "destructive"
+      });
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -134,10 +203,10 @@ export const Withdraw = () => {
             
             <Button
               onClick={handleWithdraw}
-              disabled={!withdrawAmount || parseFloat(withdrawAmount) < 1000}
+              disabled={!withdrawAmount || parseFloat(withdrawAmount) < 1000 || isLoading}
               className="w-full bg-background text-foreground border border-border py-3 text-lg font-medium hover:bg-accent disabled:opacity-50"
             >
-              Place Withdrawal
+              {isLoading ? "Processing..." : "Place Withdrawal"}
             </Button>
             
             <div className="text-center text-muted-foreground text-sm space-y-1">
