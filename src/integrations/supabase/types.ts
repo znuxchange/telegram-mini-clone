@@ -95,15 +95,7 @@ export type Database = {
           sent_by?: string | null
           total_sent?: number | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "broadcast_messages_sent_by_fkey"
-            columns: ["sent_by"]
-            isOneToOne: false
-            referencedRelation: "admin_users"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       daily_claims: {
         Row: {
@@ -488,13 +480,6 @@ export type Database = {
           wallet_address?: string
         }
         Relationships: [
-          {
-            foreignKeyName: "withdrawal_requests_processed_by_fkey"
-            columns: ["processed_by"]
-            isOneToOne: false
-            referencedRelation: "admin_users"
-            referencedColumns: ["id"]
-          },
           {
             foreignKeyName: "withdrawal_requests_user_id_fkey"
             columns: ["user_id"]

@@ -28,7 +28,7 @@ serve(async (req) => {
         .from('users')
         .select('id')
         .eq('telegram_id', telegram_id)
-        .single();
+        .maybeSingle();
 
       if (userError || !user) {
         console.error('User not found:', userError);
@@ -46,7 +46,7 @@ serve(async (req) => {
         .from('tasks')
         .select('*')
         .eq('id', task_id)
-        .single();
+        .maybeSingle();
 
       if (taskError || !task) {
         console.error('Task not found:', taskError);
@@ -149,6 +149,40 @@ serve(async (req) => {
 
       if (earningError) {
         console.error('Earning error:', earningError);
+      }
+
+      // Reward referrer (100 points per referral)
+      const { data: userData, error: userFetchError } = await supabase
+        .from('users')
+        .select('referred_by')
+        .eq('id', user.id)
+        .maybeSingle();
+
+      if (userData?.referred_by) {
+        // Give referrer 100 points
+        await supabase.rpc('increment_user_balance', {
+          user_id: userData.referred_by,
+          amount: 100
+        });
+
+        // Record referrer earning
+        await supabase
+          .from('earnings')
+          .insert({
+            user_id: userData.referred_by,
+            amount: 100,
+            source: 'referral_reward',
+            description: 'Referral completed a task'
+          });
+
+        // Update referral record
+        await supabase
+          .from('referrals')
+          .upsert({
+            referrer_id: userData.referred_by,
+            referred_id: user.id,
+            reward_amount: 100
+          });
       }
 
       console.log('Task verification successful:', { user_id: user.id, reward: task.reward_amount });

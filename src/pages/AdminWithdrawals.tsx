@@ -40,7 +40,8 @@ export const AdminWithdrawals = () => {
           status,
           admin_notes: notes,
           processed_at: new Date().toISOString(),
-          processed_by: '00000000-0000-0000-0000-000000000000' // Mock admin ID
+        // Remove mock admin ID, use NULL for processed_by
+        processed_by: null
         })
         .eq('id', withdrawalId);
 

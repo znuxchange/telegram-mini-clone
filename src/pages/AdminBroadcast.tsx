@@ -55,7 +55,8 @@ export const AdminBroadcast = () => {
         .from('broadcast_messages')
         .insert({
           message,
-          sent_by: '00000000-0000-0000-0000-000000000000',
+        // Remove mock admin ID, use NULL for sent_by
+        sent_by: null,
           total_sent: users?.length || 0
         });
 
