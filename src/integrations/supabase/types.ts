@@ -534,6 +534,10 @@ export type Database = {
         Args: { amount: number; user_id: string }
         Returns: undefined
       }
+      set_telegram_user_context: {
+        Args: { telegram_id_param: number }
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never
