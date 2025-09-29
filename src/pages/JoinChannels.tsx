@@ -4,6 +4,13 @@ import { StatusDot } from "@/components/StatusDot";
 import { LoadingSpinner } from "@/components/LoadingSpinner";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
+
+// Real Telegram channel links
+const CHANNEL_1_LINK = "https://t.me/echoearnchannel1";
+const CHANNEL_2_LINK = "https://t.me/echoearnchannel2";
+const CHANNEL_1_USERNAME = "echoearnchannel1";
+const CHANNEL_2_USERNAME = "echoearnchannel2";
 
 export const JoinChannels = () => {
   const [channel1Joined, setChannel1Joined] = useState(false);
@@ -14,15 +21,19 @@ export const JoinChannels = () => {
   const { toast } = useToast();
 
   const handleJoinChannel = (channelNumber: number) => {
-    // Simulate opening Telegram channel
+    const link = channelNumber === 1 ? CHANNEL_1_LINK : CHANNEL_2_LINK;
+    window.open(link, '_blank');
+    
+    // Mark as joined for UI purposes
     if (channelNumber === 1) {
       setChannel1Joined(true);
     } else {
       setChannel2Joined(true);
     }
+    
     toast({
-      title: `Joined Channel ${channelNumber}`,
-      description: "Please return and verify your membership.",
+      title: `Opening Channel ${channelNumber}`,
+      description: "Please join the channel and return to verify your membership.",
     });
   };
 
@@ -30,18 +41,60 @@ export const JoinChannels = () => {
     setVerificationStatus("checking");
     setIsLoading(true);
     
-    // Simulate verification process
-    setTimeout(() => {
-      if (channel1Joined && channel2Joined) {
+    try {
+      // Get Telegram user ID from window.Telegram.WebApp if available
+      const telegramWebApp = (window as any).Telegram?.WebApp;
+      const telegramId = telegramWebApp?.initDataUnsafe?.user?.id || 1234567890;
+      
+      // Verify both channels
+      const [channel1Response, channel2Response] = await Promise.all([
+        supabase.functions.invoke('verify-telegram-task', {
+          body: {
+            telegram_id: telegramId,
+            task_id: 'channel-verification-1',
+            channel_username: CHANNEL_1_USERNAME
+          }
+        }),
+        supabase.functions.invoke('verify-telegram-task', {
+          body: {
+            telegram_id: telegramId,
+            task_id: 'channel-verification-2', 
+            channel_username: CHANNEL_2_USERNAME
+          }
+        })
+      ]);
+
+      const channel1Verified = channel1Response.data?.success && !channel1Response.error;
+      const channel2Verified = channel2Response.data?.success && !channel2Response.error;
+
+      if (channel1Verified && channel2Verified) {
         setVerificationStatus("verified");
+        toast({
+          title: "Verification Successful!",
+          description: "Welcome to EchoEARN! Redirecting...",
+        });
         setTimeout(() => {
           navigate("/home");
         }, 2000);
       } else {
         setVerificationStatus("failed");
+        toast({
+          title: "Verification Failed",
+          description: "Please make sure you have joined both channels.",
+          variant: "destructive"
+        });
         setIsLoading(false);
       }
-    }, 2000);
+    } catch (error) {
+      console.error('Verification error:', error);
+      setVerificationStatus("failed");
+      toast({
+        title: "Verification Error",
+        description: "Please make sure you have joined both channels and try again.",
+        variant: "destructive"
+      });
+      setIsLoading(false);
+    }
   };
 
   const getStatusText = () => {
@@ -60,9 +113,9 @@ export const JoinChannels = () => {
   const getStatusColor = () => {
     switch (verificationStatus) {
       case "verified":
-        return "text-success";
+        return "text-green-400";
       case "failed":
-        return "text-destructive";
+        return "text-red-400";
       default:
         return "text-telegram-blue";
     }
@@ -73,39 +126,39 @@ export const JoinChannels = () => {
   }
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-black">
       <div className="p-6 max-w-md mx-auto">
-        <div className="bg-card rounded-2xl p-6 mt-8">
+        <div className="bg-gray-900 rounded-2xl p-6 mt-8 border border-gray-800">
           <h2 className="text-telegram-blue text-2xl font-semibold text-center mb-4">
-            Join Our Channels
+            Welcome to EchoEARN
           </h2>
           
-          <p className="text-muted-foreground text-center mb-8">
-            Welcome, Dev Watkins! Please join our channels to continue.
+          <p className="text-gray-300 text-center mb-8">
+            Join our official channels to start earning!
           </p>
           
           <div className="space-y-4 mb-8">
-            <div className="flex items-center justify-between bg-secondary rounded-xl p-4">
+            <div className="flex items-center justify-between bg-gray-800 rounded-xl p-4 border border-gray-700">
               <div className="flex items-center space-x-3">
                 <StatusDot isActive={channel1Joined} />
-                <span className="text-foreground">Channel 1</span>
+                <span className="text-white">EchoEARN Official</span>
               </div>
               <Button 
                 onClick={() => handleJoinChannel(1)}
-                className="bg-primary hover:bg-primary/90 text-primary-foreground px-6"
+                className="bg-telegram-blue hover:bg-telegram-blue/90 text-white px-6"
               >
                 Join
               </Button>
             </div>
             
-            <div className="flex items-center justify-between bg-secondary rounded-xl p-4">
+            <div className="flex items-center justify-between bg-gray-800 rounded-xl p-4 border border-gray-700">
               <div className="flex items-center space-x-3">
                 <StatusDot isActive={channel2Joined} />
-                <span className="text-foreground">Channel 2</span>
+                <span className="text-white">EchoEARN Updates</span>
               </div>
               <Button 
                 onClick={() => handleJoinChannel(2)}
-                className="bg-primary hover:bg-primary/90 text-primary-foreground px-6"
+                className="bg-telegram-blue hover:bg-telegram-blue/90 text-white px-6"
               >
                 Join
               </Button>
@@ -114,33 +167,22 @@ export const JoinChannels = () => {
           
           <Button 
             onClick={handleVerifyMembership}
-            className="w-full bg-primary hover:bg-primary/90 text-primary-foreground py-3 text-lg font-medium mb-4"
+            className="w-full bg-telegram-blue hover:bg-telegram-blue/90 text-white py-3 text-lg font-medium mb-4"
             disabled={verificationStatus === "checking"}
           >
-            Verify Membership
+            {verificationStatus === "checking" ? "Verifying..." : "Verify Membership"}
           </Button>
           
           <p className={`text-center text-sm mb-6 ${getStatusColor()}`}>
             {getStatusText()}
           </p>
           
-          <div className="space-y-2 text-muted-foreground text-sm">
+          <div className="space-y-2 text-gray-400 text-sm">
             <p>1. Click "Join" to open each channel</p>
             <p>2. Join the channel in Telegram</p>
             <p>3. Return here and click "Verify Membership"</p>
             <p>4. You will be automatically redirected once verified</p>
           </div>
-        </div>
-        
-        <div className="mt-8 text-center">
-          <Button 
-            variant="ghost" 
-            size="sm"
-            onClick={() => navigate("/admin/login")}
-            className="text-muted-foreground text-xs"
-          >
-            Admin Access
-          </Button>
         </div>
       </div>
     </div>

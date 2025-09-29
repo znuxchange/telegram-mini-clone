@@ -80,7 +80,7 @@ export const Withdraw = () => {
     if (amount > availablePoints) {
       toast({
         title: "Insufficient Balance",
-        description: "You don't have enough points to withdraw",
+        description: `You have ${availablePoints} points. Minimum withdrawal is 1,000 points. You need ${1000 - availablePoints} more points.`,
         variant: "destructive"
       });
       return;

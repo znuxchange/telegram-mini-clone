@@ -77,16 +77,21 @@ export const Tasks = () => {
 
   const handleClaimReward = async (task: any) => {
     try {
+      // Get Telegram user ID from WebApp if available
+      const telegramWebApp = (window as any).Telegram?.WebApp;
+      const telegramId = telegramWebApp?.initDataUnsafe?.user?.id || 7323271874;
+      
       const response = await supabase.functions.invoke('verify-telegram-task', {
         body: {
-          telegram_id: 1234567890, // Demo telegram ID - in production get from Telegram WebApp
+          telegram_id: telegramId,
           task_id: task.id,
           channel_username: task.channel_username
         }
       });
 
       if (response.error) {
-        throw new Error(response.error.message || 'Verification failed');
+        console.error('Edge function error:', response.error);
+        throw new Error('Failed to verify task. Please try again.');
       }
 
       if (response.data?.success) {

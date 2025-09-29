@@ -123,3 +123,23 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* Hide Lovable badge */
+iframe[src*="lovable.app"] {
+  display: none !important;
+}
+
+[data-lovable-badge] {
+  display: none !important;
+}
+
+.lovable-badge {
+  display: none !important;
+}
+
+/* Hide any element containing "edit in lovable" text */
+*[title*="edit in lovable" i],
+*[alt*="edit in lovable" i],
+*:contains("edit in lovable") {
+  display: none !important;
+}
