@@ -37,10 +37,36 @@ export const Withdraw = () => {
   };
 
   const loadUserWallet = async () => {
+    // Get actual user ID from Telegram WebApp or use demo ID
+    const telegramWebApp = window.Telegram?.WebApp;
+    const telegramId = telegramWebApp?.initDataUnsafe?.user?.id;
+    
+    let userId = '00000000-0000-0000-0000-000000000000'; // Demo fallback
+    
+    if (telegramId) {
+      // Try to get user by telegram_id
+      const { data: userData } = await supabase
+        .from('users')
+        .select('id, binance_id, email, available_balance')
+        .eq('telegram_id', telegramId)
+        .maybeSingle();
+        
+      if (userData) {
+        userId = userData.id;
+        setUserWallet({
+          binanceId: userData.binance_id || "",
+          email: userData.email || ""
+        });
+        setAvailablePoints(userData.available_balance || 0);
+        return;
+      }
+    }
+
+    // Fallback to demo user
     const { data, error } = await supabase
       .from('users')
       .select('binance_id, email, available_balance')
-      .eq('id', '00000000-0000-0000-0000-000000000000')
+      .eq('id', userId)
       .maybeSingle();
 
     if (error) {
@@ -87,14 +113,31 @@ export const Withdraw = () => {
     }
 
     setIsLoading(true);
-    console.log(`Withdrawing ${amount} points`);
 
     try {
+      // Get actual user ID from Telegram WebApp or use demo ID
+      const telegramWebApp = window.Telegram?.WebApp;
+      const telegramId = telegramWebApp?.initDataUnsafe?.user?.id;
+      
+      let userId = '00000000-0000-0000-0000-000000000000'; // Demo fallback
+      
+      if (telegramId) {
+        const { data: userData } = await supabase
+          .from('users')
+          .select('id')
+          .eq('telegram_id', telegramId)
+          .maybeSingle();
+          
+        if (userData) {
+          userId = userData.id;
+        }
+      }
+
       // Create withdrawal request
       const { error } = await supabase
         .from('withdrawal_requests')
         .insert({
-          user_id: '00000000-0000-0000-0000-000000000000',
+          user_id: userId,
           amount: amount,
           wallet_address: userWallet.binanceId,
           payment_method: 'binance'
@@ -108,7 +151,7 @@ export const Withdraw = () => {
       const { error: updateError } = await supabase
         .from('users')
         .update({ available_balance: availablePoints - amount })
-        .eq('id', '00000000-0000-0000-0000-000000000000');
+        .eq('id', userId);
 
       if (updateError) {
         throw updateError;

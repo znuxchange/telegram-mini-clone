@@ -78,7 +78,7 @@ export const Tasks = () => {
   const handleClaimReward = async (task: any) => {
     try {
       // Get Telegram user ID from WebApp if available
-      const telegramWebApp = (window as any).Telegram?.WebApp;
+      const telegramWebApp = window.Telegram?.WebApp;
       const telegramId = telegramWebApp?.initDataUnsafe?.user?.id || 7323271874;
       
       const response = await supabase.functions.invoke('verify-telegram-task', {
