@@ -37,10 +37,13 @@ export const Tasks = () => {
   };
 
   const loadCompletedTasks = async () => {
-    // For demo, using a mock user ID. In real app, get from Telegram WebApp
+    // For demo, using a mock user ID. In production get from Telegram WebApp
+    const userId = '00000000-0000-0000-0000-000000000000';
+    
     const { data } = await supabase
       .from('user_task_completions')
       .select('task_id')
+      .eq('user_id', userId)
       .eq('verified', true);
 
     setCompletedTasks(data?.map(c => c.task_id) || []);
@@ -72,33 +75,39 @@ export const Tasks = () => {
     }
   };
 
-  const handleClaimReward = async (task) => {
+  const handleClaimReward = async (task: any) => {
     try {
       const response = await supabase.functions.invoke('verify-telegram-task', {
         body: {
-          telegram_id: 1, // Demo user ID
+          telegram_id: 1234567890, // Demo telegram ID - in production get from Telegram WebApp
           task_id: task.id,
           channel_username: task.channel_username
         }
       });
 
-      if (response.data?.verified) {
+      if (response.error) {
+        throw new Error(response.error.message || 'Verification failed');
+      }
+
+      if (response.data?.success) {
         toast({
           title: "Reward Claimed!",
-          description: `You earned ${task.reward_amount} points!`
+          description: `You earned ${response.data.reward} points!`
         });
         loadCompletedTasks();
+        loadTasks(); // Refresh tasks to update UI
       } else {
         toast({
-          title: "Verification Failed",
-          description: "Please make sure you completed the task correctly.",
+          title: "Verification Failed", 
+          description: response.data?.error || "Please make sure you completed the task correctly.",
           variant: "destructive"
         });
       }
     } catch (error) {
+      console.error('Claim error:', error);
       toast({
         title: "Error",
-        description: "Failed to claim reward. Please try again.",
+        description: error instanceof Error ? error.message : "Failed to claim reward. Please try again.",
         variant: "destructive"
       });
     }

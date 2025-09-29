@@ -1,1 +1,7 @@
 project_id = "gwswmzezmmhigfledfbt"
+
+[functions.telegram-bot]
+verify_jwt = false
+
+[functions.verify-telegram-task]
+verify_jwt = false

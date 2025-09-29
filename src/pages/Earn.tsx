@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { rewardReferrer } from "@/utils/referrals";
 
 export const Earn = () => {
   const [claimsToday, setClaimsToday] = useState(0);
@@ -102,7 +103,7 @@ export const Earn = () => {
 
       if (claimError) {
         console.error('Claim upsert error:', claimError);
-        throw claimError;
+        throw new Error('Failed to update daily claims');
       }
 
       // Add reward to user balance
@@ -113,7 +114,7 @@ export const Earn = () => {
 
       if (balanceError) {
         console.error('Balance update error:', balanceError);
-        throw balanceError;
+        throw new Error('Failed to update balance');
       }
 
       // Record earning
@@ -128,8 +129,11 @@ export const Earn = () => {
 
       if (earningError) {
         console.error('Earning insert error:', earningError);
-        throw earningError;
+        throw new Error('Failed to record earning');
       }
+
+      // Reward referrer if applicable
+      await rewardReferrer(userId, Math.floor(rewardAmount * 0.1)); // 10% referral bonus
 
       toast({
         title: "Reward Claimed!",
@@ -140,9 +144,10 @@ export const Earn = () => {
       loadClaimData();
     } catch (error) {
       console.error('Claim error:', error);
+      const message = error instanceof Error ? error.message : 'Unknown error occurred';
       toast({
         title: "Error",
-        description: "Failed to claim reward. Please try again.",
+        description: `Failed to claim reward: ${message}`,
         variant: "destructive"
       });
     }
@@ -194,14 +199,14 @@ export const Earn = () => {
                 <p className="text-center text-muted-foreground">No claims yet</p>
               </Card>
             ) : (
-              claimHistory.map((claim, index) => (
+              claimHistory.map((claim: any, index) => (
                 <Card key={index} className="bg-card p-4">
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="text-foreground font-medium">Daily Reward</p>
                       <p className="text-muted-foreground text-sm">{new Date(claim.created_at).toLocaleDateString()}</p>
                     </div>
-                    <span className="text-success font-bold text-lg">+{claim.amount}</span>
+                    <span className="text-green-500 font-bold text-lg">+{claim.amount}</span>
                   </div>
                 </Card>
               ))

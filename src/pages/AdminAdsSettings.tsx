@@ -10,6 +10,7 @@ import { ArrowLeft, Settings } from "lucide-react";
 
 export const AdminAdsSettings = () => {
   const [montegId, setMontegId] = useState("");
+  const [adRewardAmount, setAdRewardAmount] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const { toast } = useToast();
@@ -26,15 +27,26 @@ export const AdminAdsSettings = () => {
 
   const loadSettings = async () => {
     try {
-      const { data, error } = await supabase
+      // Load Monteg ID
+      const { data: montegData, error: montegError } = await supabase
         .from("settings")
         .select("value")
         .eq("key", "monteg_id")
         .maybeSingle();
 
-      if (error) throw error;
+      if (montegError) throw montegError;
+      setMontegId(montegData?.value || "");
 
-      setMontegId(data?.value || "");
+      // Load Ad Reward Amount
+      const { data: rewardData, error: rewardError } = await supabase
+        .from("settings")
+        .select("value")
+        .eq("key", "ad_reward_amount")
+        .maybeSingle();
+
+      if (rewardError) throw rewardError;
+      setAdRewardAmount(rewardData?.value || "15");
+
     } catch (error) {
       console.error("Error loading settings:", error);
       toast({
@@ -57,17 +69,38 @@ export const AdminAdsSettings = () => {
       return;
     }
 
+    if (!adRewardAmount.trim() || isNaN(Number(adRewardAmount)) || Number(adRewardAmount) <= 0) {
+      toast({
+        title: "Validation Error",
+        description: "Ad reward amount must be a positive number",
+        variant: "destructive"
+      });
+      return;
+    }
+
     setSaving(true);
     try {
-      const { error } = await supabase
+      // Update Monteg ID
+      const { error: montegError } = await supabase
         .from("settings")
-        .update({
+        .upsert({
+          key: "monteg_id",
           value: montegId.trim(),
           description: "Monteg Ads ID for displaying advertisements"
-        })
-        .eq("key", "monteg_id");
+        });
 
-      if (error) throw error;
+      if (montegError) throw montegError;
+
+      // Update Ad Reward Amount
+      const { error: rewardError } = await supabase
+        .from("settings")
+        .upsert({
+          key: "ad_reward_amount",
+          value: adRewardAmount.trim(),
+          description: "Points reward amount for watching ads"
+        });
+
+      if (rewardError) throw rewardError;
 
       toast({
         title: "Success",
@@ -137,6 +170,24 @@ export const AdminAdsSettings = () => {
               </p>
             </div>
 
+            <div>
+              <Label htmlFor="ad-reward" className="text-white">
+                Ad Reward Amount (Points)
+              </Label>
+              <Input
+                id="ad-reward"
+                value={adRewardAmount}
+                onChange={(e) => setAdRewardAmount(e.target.value)}
+                placeholder="Enter reward amount (e.g., 15)"
+                type="number"
+                min="1"
+                className="mt-1 bg-gray-700 border-gray-600 text-white"
+              />
+              <p className="text-sm text-gray-400 mt-1">
+                Points awarded to users for watching each advertisement.
+              </p>
+            </div>
+
             <Button
               onClick={saveSettings}
               disabled={saving}
@@ -151,9 +202,11 @@ export const AdminAdsSettings = () => {
           <h3 className="text-lg font-semibold text-white mb-4">How it works</h3>
           <div className="text-gray-300 space-y-2 text-sm">
             <p>• The Monteg ID is dynamically loaded in the Ads component</p>
-            <p>• Users can watch ads and earn rewards based on this configuration</p>
+            <p>• Users can watch ads and earn the configured reward amount</p>
             <p>• The SDK script is injected with the ID: window.show_{montegId || "ID"}</p>
             <p>• If no ID is set, users will see an error message</p>
+            <p>• Reward amount is fetched dynamically from the database</p>
+            <p>• Default reward is 15 points if no amount is configured</p>
           </div>
         </Card>
       </div>

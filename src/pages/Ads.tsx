@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { rewardReferrer } from "@/utils/referrals";
 
 declare global {
   interface Window {
@@ -22,14 +23,35 @@ export const Ads = () => {
   });
   const [timeUntilReset, setTimeUntilReset] = useState("");
   const [montegId, setMontegId] = useState<string>("");
+  const [adRewardAmount, setAdRewardAmount] = useState(15);
+  const [adsLoaded, setAdsLoaded] = useState(false);
   const { toast } = useToast();
 
   useEffect(() => {
     loadMontegId();
+    loadAdRewardAmount();
     loadAdsData();
     const interval = setInterval(checkAdStatus, 1000);
     return () => clearInterval(interval);
   }, []);
+
+  const loadAdRewardAmount = async () => {
+    try {
+      const { data, error } = await supabase
+        .from("settings")
+        .select("value")
+        .eq("key", "ad_reward_amount")
+        .maybeSingle();
+
+      if (error) throw error;
+
+      const amount = data?.value ? parseInt(data.value) : 15;
+      setAdRewardAmount(amount);
+    } catch (error) {
+      console.error("Error loading ad reward amount:", error);
+      setAdRewardAmount(15); // Default fallback
+    }
+  };
 
   const loadMontegId = async () => {
     try {
@@ -61,15 +83,27 @@ export const Ads = () => {
     script.src = "https://libtl.com/sdk.js";
     script.setAttribute("data-zone", id);
     script.setAttribute("data-sdk", `show_${id}`);
+    
+    script.onload = () => {
+      // Check if the ad function is available
+      setTimeout(() => {
+        const showAdFunction = window[`show_${id}`];
+        setAdsLoaded(typeof showAdFunction === "function");
+      }, 1000);
+    };
+    
+    script.onerror = () => {
+      setAdsLoaded(false);
+    };
+    
     document.head.appendChild(script);
   };
 
   const loadAdsData = async () => {
     const today = new Date().toISOString().split("T")[0];
-    const { data: { user }, error: userError } = await supabase.auth.getUser();
-    if (userError || !user) return;
-
-    const userId = user.id;
+    
+    // Use hardcoded user ID for now - in production get from Telegram WebApp
+    const userId = '00000000-0000-0000-0000-000000000000';
 
     // Get today's ad watching data
     const { data: todayData, error: adsError } = await supabase
@@ -129,6 +163,15 @@ export const Ads = () => {
       return;
     }
 
+    if (!adsLoaded) {
+      toast({
+        title: "Ads not ready",
+        description: "Please wait for ads to load or try again later.",
+        variant: "destructive"
+      });
+      return;
+    }
+
     if (!adsData.canWatchAd) {
       toast({
         title: "Daily limit reached",
@@ -153,19 +196,7 @@ export const Ads = () => {
       }
 
       // Step 2: Reward user after ad finishes
-      const rewardAmount = 15;
-      const { data: { user }, error: userError } = await supabase.auth.getUser();
-      if (userError || !user) {
-        console.error("User not authenticated:", userError);
-        toast({
-          title: "Error",
-          description: "You must be logged in to earn rewards.",
-          variant: "destructive"
-        });
-        return;
-      }
-
-      const userId = user.id;
+      const userId = '00000000-0000-0000-0000-000000000000';
       const today = new Date().toISOString().split("T")[0];
 
       // Update ads_watching
@@ -176,7 +207,7 @@ export const Ads = () => {
           watch_date: today,
           hourly_count: adsData.hourlyCompleted + 1,
           daily_count: adsData.dailyCompleted + 1,
-          total_earnings: adsData.totalEarnings + rewardAmount,
+          total_earnings: adsData.totalEarnings + adRewardAmount,
           last_watch_at: new Date().toISOString()
         });
 
@@ -185,23 +216,26 @@ export const Ads = () => {
       // Update balance
       const { error: balanceError } = await supabase.rpc("increment_user_balance", {
         user_id: userId,
-        amount: rewardAmount
+        amount: adRewardAmount
       });
       if (balanceError) throw balanceError;
 
       // Record earning
       const { error: earningError } = await supabase.from("earnings").insert({
         user_id: userId,
-        amount: rewardAmount,
+        amount: adRewardAmount,
         source: "ad_watching",
         description: "Watched advertisement"
       });
       if (earningError) throw earningError;
 
+      // Reward referrer if applicable
+      await rewardReferrer(userId, Math.floor(adRewardAmount * 0.1)); // 10% referral bonus
+
       // Notify success
       toast({
         title: "Ad Completed!",
-        description: `You earned ${rewardAmount} points!`
+        description: `You earned ${adRewardAmount} points!`
       });
 
       loadAdsData();
@@ -267,23 +301,29 @@ export const Ads = () => {
           </h3>
 
           <p className="text-muted-foreground text-center text-sm mb-6 leading-relaxed">
-            Click "Start Earning" to watch an ad and earn 10-30 points. You can
+            Click "Start Earning" to watch an ad and earn {adRewardAmount} points. You can
             watch up to 60 ads per day.
           </p>
 
-          <Button
-            onClick={handleStartEarning}
-            disabled={!adsData.canWatchAd}
-            className={`w-full py-3 text-lg font-medium ${
-              !adsData.canWatchAd
-                ? "bg-muted text-muted-foreground cursor-not-allowed"
-                : "bg-primary hover:bg-primary/90 text-primary-foreground"
-            }`}
-          >
-            {adsData.canWatchAd
-              ? "Start Earning"
-              : `Daily limit reached - Reset in ${timeUntilReset}`}
-          </Button>
+          {adsLoaded && montegId ? (
+            <Button
+              onClick={handleStartEarning}
+              disabled={!adsData.canWatchAd}
+              className={`w-full py-3 text-lg font-medium ${
+                !adsData.canWatchAd
+                  ? "bg-muted text-muted-foreground cursor-not-allowed"
+                  : "bg-primary hover:bg-primary/90 text-primary-foreground"
+              }`}
+            >
+              {adsData.canWatchAd
+                ? "Start Earning"
+                : `Daily limit reached - Reset in ${timeUntilReset}`}
+            </Button>
+          ) : (
+            <div className="text-center text-muted-foreground">
+              {!montegId ? "Ads not configured" : "Loading ads..."}
+            </div>
+          )}
         </Card>
       </div>
 

@@ -17,98 +17,127 @@ serve(async (req) => {
     const botToken = Deno.env.get('TELEGRAM_BOT_TOKEN')!;
     
     const supabase = createClient(supabaseUrl, supabaseKey);
-    
-    const { telegram_id, task_id, channel_username } = await req.json();
 
-    console.log('Verifying task completion:', { telegram_id, task_id, channel_username });
+    if (req.method === 'POST') {
+      const { telegram_id, task_id, channel_username } = await req.json();
 
-    // Get user from database
-    const { data: user } = await supabase
-      .from('users')
-      .select('id')
-      .eq('telegram_id', telegram_id)
-      .single();
+      console.log('Verifying task:', { telegram_id, task_id, channel_username });
 
-    if (!user) {
-      throw new Error('User not found');
-    }
+      // Get user
+      const { data: user, error: userError } = await supabase
+        .from('users')
+        .select('id')
+        .eq('telegram_id', telegram_id)
+        .single();
 
-    // Get task details
-    const { data: task } = await supabase
-      .from('tasks')
-      .select('*')
-      .eq('id', task_id)
-      .single();
-
-    if (!task) {
-      throw new Error('Task not found');
-    }
-
-    // For Telegram tasks, verify if user is a member of the channel
-    let isVerified = false;
-    
-    if (task.task_type === 'TG' && channel_username) {
-      try {
-        // Check if user is a member of the channel
-        const chatMemberUrl = `https://api.telegram.org/bot${botToken}/getChatMember`;
-        const response = await fetch(`${chatMemberUrl}?chat_id=@${channel_username}&user_id=${telegram_id}`);
-        
-        if (response.ok) {
-          const result = await response.json();
-          const memberStatus = result.result?.status;
-          
-          // User is verified if they are a member, administrator, or creator
-          isVerified = ['member', 'administrator', 'creator'].includes(memberStatus);
-          console.log('Member status:', memberStatus, 'Verified:', isVerified);
-        } else {
-          console.log('Failed to check member status:', await response.text());
-        }
-      } catch (error) {
-        console.error('Error verifying Telegram membership:', error);
-        // For other task types or if verification fails, assume verified for now
-        isVerified = true;
+      if (userError || !user) {
+        console.error('User not found:', userError);
+        return new Response(JSON.stringify({ 
+          success: false, 
+          error: 'User not found' 
+        }), {
+          status: 404,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        });
       }
-    } else {
-      // For non-Telegram tasks, assume verified (you can add other verification logic)
-      isVerified = true;
-    }
 
-    if (isVerified) {
+      // Get task details
+      const { data: task, error: taskError } = await supabase
+        .from('tasks')
+        .select('*')
+        .eq('id', task_id)
+        .single();
+
+      if (taskError || !task) {
+        console.error('Task not found:', taskError);
+        return new Response(JSON.stringify({ 
+          success: false, 
+          error: 'Task not found' 
+        }), {
+          status: 404,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        });
+      }
+
+      // For Telegram tasks, verify channel membership
+      if (task.task_type === 'TG') {
+        try {
+          const telegramApiUrl = `https://api.telegram.org/bot${botToken}/getChatMember`;
+          const response = await fetch(`${telegramApiUrl}?chat_id=@${channel_username}&user_id=${telegram_id}`);
+          const result = await response.json();
+
+          console.log('Telegram API response:', result);
+
+          if (!result.ok) {
+            return new Response(JSON.stringify({ 
+              success: false, 
+              error: 'User is not a member of the channel' 
+            }), {
+              status: 400,
+              headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+            });
+          }
+
+          const memberStatus = result.result.status;
+          if (memberStatus === 'left' || memberStatus === 'kicked') {
+            return new Response(JSON.stringify({ 
+              success: false, 
+              error: 'User is not a member of the channel' 
+            }), {
+              status: 400,
+              headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+            });
+          }
+        } catch (error) {
+          console.error('Telegram verification error:', error);
+          return new Response(JSON.stringify({ 
+            success: false, 
+            error: 'Failed to verify channel membership' 
+          }), {
+            status: 500,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+          });
+        }
+      }
+
       // Mark task as completed
       const { error: completionError } = await supabase
         .from('user_task_completions')
         .upsert({
           user_id: user.id,
-          task_id: task.id,
+          task_id: task_id,
           verified: true
         });
 
       if (completionError) {
-        console.error('Error marking task complete:', completionError);
-        throw completionError;
+        console.error('Completion error:', completionError);
+        return new Response(JSON.stringify({ 
+          success: false, 
+          error: 'Failed to mark task as completed' 
+        }), {
+          status: 500,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        });
       }
 
-      // Add reward to user's balance using RPC for atomic operations
+      // Update user balance
       const { error: balanceError } = await supabase.rpc('increment_user_balance', {
         user_id: user.id,
         amount: task.reward_amount
       });
 
       if (balanceError) {
-        console.error('Error updating balance:', balanceError);
-        // If RPC doesn't exist, use manual update
-        const { error: manualError } = await supabase
-          .from('users')
-          .update({
-            available_balance: (await supabase.from('users').select('available_balance').eq('id', user.id).single()).data?.available_balance + task.reward_amount,
-            total_earnings: (await supabase.from('users').select('total_earnings').eq('id', user.id).single()).data?.total_earnings + task.reward_amount
-          })
-          .eq('id', user.id);
-          
-        if (manualError) throw manualError;
+        console.error('Balance error:', balanceError);
+        return new Response(JSON.stringify({ 
+          success: false, 
+          error: 'Failed to update balance' 
+        }), {
+          status: 500,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        });
       }
 
-      // Record the earning
+      // Record earning
       const { error: earningError } = await supabase
         .from('earnings')
         .insert({
@@ -119,27 +148,31 @@ serve(async (req) => {
         });
 
       if (earningError) {
-        console.error('Error recording earning:', earningError);
+        console.error('Earning error:', earningError);
       }
+
+      console.log('Task verification successful:', { user_id: user.id, reward: task.reward_amount });
+
+      return new Response(JSON.stringify({ 
+        success: true, 
+        reward: task.reward_amount 
+      }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      });
     }
 
-    return new Response(JSON.stringify({ 
-      verified: isVerified,
-      reward_amount: isVerified ? task.reward_amount : 0
-    }), {
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    return new Response(JSON.stringify({ error: 'Method not allowed' }), {
+      status: 405,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' }
     });
 
   } catch (error) {
-    console.error('Error in verify-telegram-task function:', error);
-    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    console.error('Function error:', error);
     return new Response(JSON.stringify({ 
-      error: errorMessage,
-      verified: false,
-      reward_amount: 0
+      error: 'Internal server error' 
     }), {
       status: 500,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' }
     });
   }
 });

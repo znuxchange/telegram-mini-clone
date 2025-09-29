@@ -32,7 +32,7 @@ export const AdminWithdrawals = () => {
     setWithdrawals(data || []);
   };
 
-  const handleStatusUpdate = async (withdrawalId, status, notes = '') => {
+  const handleStatusUpdate = async (withdrawalId: string, status: string, notes = '') => {
     try {
       const { error } = await supabase
         .from('withdrawal_requests')
@@ -44,7 +44,10 @@ export const AdminWithdrawals = () => {
         })
         .eq('id', withdrawalId);
 
-      if (error) throw error;
+      if (error) {
+        console.error('Update error:', error);
+        throw error;
+      }
 
       toast({
         title: "Status Updated",
@@ -53,9 +56,10 @@ export const AdminWithdrawals = () => {
 
       loadWithdrawals();
     } catch (error) {
+      console.error('Status update error:', error);
       toast({
         title: "Error",
-        description: "Failed to update status",
+        description: "Failed to update status. Please try again.",
         variant: "destructive"
       });
     }

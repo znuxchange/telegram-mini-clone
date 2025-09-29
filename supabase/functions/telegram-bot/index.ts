@@ -54,37 +54,58 @@ serve(async (req) => {
         const chatId = message.chat.id;
         const text = message.text.trim();
 
-        if (text === '/start') {
+        if (text.startsWith('/start')) {
+          const parts = text.split(' ');
+          const referralCode = parts.length > 1 ? parts[1] : null;
+          
           // Register or update user in database
           const { data: existingUser } = await supabase
             .from('users')
             .select('*')
             .eq('telegram_id', message.from.id)
-            .single();
+            .maybeSingle();
 
           if (!existingUser) {
             // Create new user
-            const referralCode = await generateReferralCode();
-            const { error } = await supabase
+            const newReferralCode = await generateReferralCode();
+            let referrerId = null;
+            
+            // Check if referral code exists
+            if (referralCode) {
+              const { data: referrer } = await supabase
+                .from('users')
+                .select('id')
+                .eq('referral_code', referralCode)
+                .maybeSingle();
+              
+              if (referrer) {
+                referrerId = referrer.id;
+              }
+            }
+            
+            const { data: newUser, error } = await supabase
               .from('users')
               .insert({
                 telegram_id: message.from.id,
                 username: message.from.username,
                 first_name: message.from.first_name,
                 last_name: message.from.last_name,
-                referral_code: referralCode,
+                referral_code: newReferralCode,
+                referred_by: referrerId,
                 available_balance: 10000 // Starting balance
-              });
+              })
+              .select()
+              .single();
 
             if (error) {
               console.error('Error creating user:', error);
+            } else if (referrerId && newUser) {
+              // Reward referrer with 100 points
+              await rewardReferrer(supabase, newUser.id, 100);
             }
           }
-
-          // Send welcome message
-          const welcomeMessage = `🎉 Welcome to EchoEARN!\n\n✨ Your earning journey starts here!\n\n🎯 Earn by:\n• Watching ads\n• Completing tasks\n• Inviting friends\n\n💰 Starting balance: 10,000 points\n🔗 Conversion rate: 1 point = 20 TON\n\n🚀 Open the app to start earning!`;
-
-          await sendTelegramMessage(botToken, chatId, welcomeMessage);
+          
+          // Don't send welcome message to avoid spam
         }
       }
 
@@ -148,4 +169,62 @@ async function sendTelegramMessage(botToken: string, chatId: number, text: strin
 
 async function generateReferralCode(): Promise<string> {
   return 'REF' + Math.floor(Math.random() * 1000000000).toString().padStart(9, '0');
+}
+
+async function rewardReferrer(supabase: any, referredUserId: string, earningAmount: number) {
+  try {
+    // Get the referred user to find their referrer
+    const { data: referredUser } = await supabase
+      .from('users')
+      .select('referred_by')
+      .eq('id', referredUserId)
+      .maybeSingle();
+    
+    if (!referredUser?.referred_by) return;
+    
+    const referrerId = referredUser.referred_by;
+    
+    // Update referrer's balance
+    const { error: balanceError } = await supabase.rpc('increment_user_balance', {
+      user_id: referrerId,
+      amount: earningAmount
+    });
+    
+    if (balanceError) {
+      console.error('Error updating referrer balance:', balanceError);
+      return;
+    }
+    
+    // Create or update referral record
+    const { error: referralError } = await supabase
+      .from('referrals')
+      .upsert({
+        referrer_id: referrerId,
+        referred_id: referredUserId,
+        reward_amount: earningAmount
+      });
+    
+    if (referralError) {
+      console.error('Error creating referral record:', referralError);
+      return;
+    }
+    
+    // Record earning
+    const { error: earningError } = await supabase
+      .from('earnings')
+      .insert({
+        user_id: referrerId,
+        amount: earningAmount,
+        source: 'referral',
+        description: 'Referral bonus'
+      });
+      
+    if (earningError) {
+      console.error('Error recording referral earning:', earningError);
+    }
+    
+    console.log(`Rewarded referrer ${referrerId} with ${earningAmount} points`);
+  } catch (error) {
+    console.error('Error in rewardReferrer:', error);
+  }
 }
