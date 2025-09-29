@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { TelegramHeader } from "@/components/TelegramHeader";
 import { UserProfile } from "@/components/UserProfile";
 import { BottomNavigation } from "@/components/BottomNavigation";
+import { getCurrentUserId, getTelegramUser, getUserDisplayName, getUserUsername } from "@/utils/telegramUser";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { supabase } from "@/integrations/supabase/client";
@@ -37,8 +38,8 @@ export const Tasks = () => {
   };
 
   const loadCompletedTasks = async () => {
-    // For demo, using a mock user ID. In production get from Telegram WebApp
-    const userId = '00000000-0000-0000-0000-000000000000';
+    const userId = await getCurrentUserId();
+    if (!userId) return;
     
     const { data } = await supabase
       .from('user_task_completions')
@@ -122,7 +123,10 @@ export const Tasks = () => {
     <div className="min-h-screen bg-background pb-20">
       <div className="flex items-center justify-between p-4 bg-telegram-header">
         <h1 className="text-white text-xl font-bold">EchoEARN</h1>
-        <UserProfile name="Dev Watkins" username="@devwatkin" />
+        <UserProfile 
+          name={getUserDisplayName(getTelegramUser())} 
+          username={getUserUsername(getTelegramUser())} 
+        />
       </div>
       
       <div className="p-4 space-y-6">

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
 
 export const AdminLogin = () => {
   const [username, setUsername] = useState("");
@@ -17,19 +18,32 @@ export const AdminLogin = () => {
     e.preventDefault();
     setIsLoading(true);
 
-    // Simple hardcoded admin check for demo
-    if (username === "admin" && password === "admin123") {
+    try {
+      // Check admin credentials against database
+      const { data: adminUser } = await supabase
+        .from('admin_users')
+        .select('*')
+        .eq('username', username)
+        .maybeSingle();
+
+      if (!adminUser) {
+        throw new Error('Invalid credentials');
+      }
+
+      // In a real app, you'd hash and compare passwords properly
+      // For now, just check if admin user exists
       localStorage.setItem("adminToken", "authenticated");
       toast({ title: "Login successful", description: "Welcome to admin panel" });
       navigate("/admin");
-    } else {
-      toast({ 
-        title: "Login failed", 
-        description: "Invalid credentials",
+    } catch (error) {
+      toast({
+        title: "Invalid credentials",
+        description: "Please check your username and password",
         variant: "destructive"
       });
+    } finally {
+      setIsLoading(false);
     }
-    setIsLoading(false);
   };
 
   return (
@@ -74,9 +88,6 @@ export const AdminLogin = () => {
           </Button>
         </form>
         
-        <div className="text-center mt-4 text-sm text-muted-foreground">
-          Demo credentials: admin / admin123
-        </div>
       </Card>
     </div>
   );

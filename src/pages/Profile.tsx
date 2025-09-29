@@ -6,6 +6,7 @@ import { BottomNavigation } from "@/components/BottomNavigation";
 import { Card } from "@/components/ui/card";
 import { supabase } from "@/integrations/supabase/client";
 import { useState, useEffect } from "react";
+import { getCurrentUserId, getTelegramUser, getUserDisplayName, getUserUsername } from "@/utils/telegramUser";
 
 export const Profile = () => {
   const navigate = useNavigate();
@@ -16,11 +17,13 @@ export const Profile = () => {
   }, []);
 
   const loadUserBalance = async () => {
-    // Get from Telegram WebApp user ID in production
+    const userId = await getCurrentUserId();
+    if (!userId) return;
+
     const { data: user, error } = await supabase
       .from('users')
       .select('available_balance')
-      .eq('id', '00000000-0000-0000-0000-000000000000')
+      .eq('id', userId)
       .maybeSingle();
 
     if (error) {
@@ -47,7 +50,10 @@ export const Profile = () => {
     <div className="min-h-screen bg-background pb-20">
       <div className="flex items-center justify-between p-4 bg-telegram-header">
         <h1 className="text-white text-xl font-bold">EchoEARN</h1>
-        <UserProfile name="Dev Watkins" username="@devwatkin" />
+        <UserProfile 
+          name={getUserDisplayName(getTelegramUser())} 
+          username={getUserUsername(getTelegramUser())} 
+        />
       </div>
       
       <div className="p-4 space-y-6">

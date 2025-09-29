@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/card";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { rewardReferrer } from "@/utils/referrals";
+import { getCurrentUserId, getTelegramUser, getUserDisplayName, getUserUsername } from "@/utils/telegramUser";
 
 declare global {
   interface Window {
@@ -101,9 +102,8 @@ export const Ads = () => {
 
   const loadAdsData = async () => {
     const today = new Date().toISOString().split("T")[0];
-    
-    // Use hardcoded user ID for now - in production get from Telegram WebApp
-    const userId = '00000000-0000-0000-0000-000000000000';
+    const userId = await getCurrentUserId();
+    if (!userId) return;
 
     // Get today's ad watching data
     const { data: todayData, error: adsError } = await supabase
@@ -154,6 +154,16 @@ export const Ads = () => {
   };
 
   const handleStartEarning = async () => {
+    const userId = await getCurrentUserId();
+    if (!userId) {
+      toast({
+        title: "Error",
+        description: "User not found. Please log in through Telegram.",
+        variant: "destructive"
+      });
+      return;
+    }
+
     if (!montegId) {
       toast({
         title: "Configuration Error", 
@@ -196,7 +206,6 @@ export const Ads = () => {
       }
 
       // Step 2: Reward user after ad finishes
-      const userId = '00000000-0000-0000-0000-000000000000';
       const today = new Date().toISOString().split("T")[0];
 
       // Update ads_watching
@@ -253,7 +262,10 @@ export const Ads = () => {
     <div className="min-h-screen bg-background pb-20">
       <div className="flex items-center justify-between p-4 bg-telegram-header">
         <h1 className="text-white text-xl font-bold">EchoEARN</h1>
-        <UserProfile name="Dev Watkins" username="@devwatkin" />
+        <UserProfile 
+          name={getUserDisplayName(getTelegramUser())} 
+          username={getUserUsername(getTelegramUser())} 
+        />
       </div>
 
       <div className="p-4 space-y-6">

@@ -1,6 +1,7 @@
 import { TelegramHeader } from "@/components/TelegramHeader";
 import { UserProfile } from "@/components/UserProfile";
 import { BottomNavigation } from "@/components/BottomNavigation";
+import { getUserDisplayName, getUserUsername, getTelegramUser } from "@/utils/telegramUser";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 
 const faqData = [
@@ -23,7 +24,10 @@ export const FAQs = () => {
     <div className="min-h-screen bg-background pb-20">
       <div className="flex items-center justify-between p-4 bg-telegram-header">
         <h1 className="text-white text-xl font-bold">EchoEARN</h1>
-        <UserProfile name="Dev Watkins" username="@devwatkin" />
+        <UserProfile 
+          name={getUserDisplayName(getTelegramUser())} 
+          username={getUserUsername(getTelegramUser())} 
+        />
       </div>
       
       <div className="p-4 space-y-6">

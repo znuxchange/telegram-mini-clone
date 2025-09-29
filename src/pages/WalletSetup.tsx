@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { UserProfile } from "@/components/UserProfile";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { getCurrentUserId, getTelegramUser, getUserDisplayName, getUserUsername } from "@/utils/telegramUser";
 
 export const WalletSetup = () => {
   const navigate = useNavigate();
@@ -23,9 +24,9 @@ export const WalletSetup = () => {
   }, []);
 
   const loadUserData = async () => {
-    // Get from Telegram WebApp user ID in production
-    const userId = '00000000-0000-0000-0000-000000000000';
-    
+    const userId = await getCurrentUserId();
+    if (!userId) return;
+
     const { data: user, error } = await supabase
       .from('users')
       .select('*')
@@ -55,6 +56,16 @@ export const WalletSetup = () => {
       return;
     }
 
+    const userId = await getCurrentUserId();
+    if (!userId) {
+      toast({
+        title: "Error",
+        description: "User not found. Please log in through Telegram.",
+        variant: "destructive"
+      });
+      return;
+    }
+
     setIsLoading(true);
 
     try {
@@ -72,7 +83,7 @@ export const WalletSetup = () => {
         
         // Deduct 100 points for modification
         await supabase.rpc('increment_user_balance', {
-          user_id: '00000000-0000-0000-0000-000000000000',
+          user_id: userId,
           amount: -100
         });
       }
@@ -85,7 +96,7 @@ export const WalletSetup = () => {
           email: email.trim(),
           wallet_setup_at: new Date().toISOString()
         })
-        .eq('id', '00000000-0000-0000-0000-000000000000');
+        .eq('id', userId);
 
       if (updateError) throw updateError;
       
@@ -121,7 +132,10 @@ export const WalletSetup = () => {
           </Button>
           <h1 className="text-white text-xl font-bold">EchoEARN</h1>
         </div>
-        <UserProfile name="Dev Watkins" username="@devwatkin" />
+        <UserProfile 
+          name={getUserDisplayName(getTelegramUser())} 
+          username={getUserUsername(getTelegramUser())} 
+        />
       </div>
       
       <div className="p-4">

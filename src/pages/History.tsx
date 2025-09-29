@@ -5,6 +5,7 @@ import { BottomNavigation } from "@/components/BottomNavigation";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
+import { getCurrentUserId, getTelegramUser, getUserDisplayName, getUserUsername } from "@/utils/telegramUser";
 
 type Tab = "earnings" | "withdrawals";
 
@@ -19,13 +20,14 @@ export const History = () => {
   }, []);
 
   const loadData = async () => {
-    const mockUserId = '00000000-0000-0000-0000-000000000000';
+    const userId = await getCurrentUserId();
+    if (!userId) return;
     
     // Load earnings
     const { data: earningsData } = await supabase
       .from('earnings')
       .select('*')
-      .eq('user_id', mockUserId)
+      .eq('user_id', userId)
       .order('created_at', { ascending: false });
 
     setEarnings(earningsData || []);
@@ -34,7 +36,7 @@ export const History = () => {
     const { data: withdrawalsData } = await supabase
       .from('withdrawal_requests')
       .select('*')
-      .eq('user_id', mockUserId)
+      .eq('user_id', userId)
       .order('created_at', { ascending: false });
 
     setWithdrawals(withdrawalsData || []);
@@ -44,7 +46,10 @@ export const History = () => {
     <div className="min-h-screen bg-background pb-20">
       <div className="flex items-center justify-between p-4 bg-telegram-header">
         <h1 className="text-white text-xl font-bold">EchoEARN</h1>
-        <UserProfile name="Dev Watkins" username="@devwatkin" />
+        <UserProfile 
+          name={getUserDisplayName(getTelegramUser())} 
+          username={getUserUsername(getTelegramUser())} 
+        />
       </div>
       
       <div className="p-4">

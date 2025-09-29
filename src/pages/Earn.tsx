@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/card";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { rewardReferrer } from "@/utils/referrals";
+import { getCurrentUserId, getTelegramUser, getUserDisplayName, getUserUsername } from "@/utils/telegramUser";
 
 export const Earn = () => {
   const [claimsToday, setClaimsToday] = useState(0);
@@ -23,9 +24,8 @@ export const Earn = () => {
 
   const loadClaimData = async () => {
     const today = new Date().toISOString().split('T')[0];
-    
-    // Get from Telegram WebApp user ID in production
-    const userId = '00000000-0000-0000-0000-000000000000';
+    const userId = await getCurrentUserId();
+    if (!userId) return;
     
     // Get today's claims
     const { data: todayData, error: claimError } = await supabase
@@ -86,10 +86,19 @@ export const Earn = () => {
   const handleClaimReward = async () => {
     if (!canClaim) return;
 
+    const userId = await getCurrentUserId();
+    if (!userId) {
+      toast({
+        title: "Error",
+        description: "User not found. Please log in through Telegram.",
+        variant: "destructive"
+      });
+      return;
+    }
+
     try {
       const rewardAmount = 20; // Fixed 20 points reward
       const today = new Date().toISOString().split('T')[0];
-      const userId = '00000000-0000-0000-0000-000000000000';
       
       // Update or insert daily claims
       const { error: claimError } = await supabase
@@ -157,7 +166,10 @@ export const Earn = () => {
     <div className="min-h-screen bg-background pb-20">
       <div className="flex items-center justify-between p-4 bg-telegram-header">
         <h1 className="text-white text-xl font-bold">EchoEARN</h1>
-        <UserProfile name="Dev Watkins" username="@devwatkin" />
+        <UserProfile 
+          name={getUserDisplayName(getTelegramUser())} 
+          username={getUserUsername(getTelegramUser())} 
+        />
       </div>
       
       <div className="p-4 space-y-6">

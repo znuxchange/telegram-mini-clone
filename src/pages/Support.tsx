@@ -3,6 +3,7 @@ import { ArrowLeft } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { UserProfile } from "@/components/UserProfile";
+import { getUserDisplayName, getUserUsername, getTelegramUser } from "@/utils/telegramUser";
 
 export const Support = () => {
   const navigate = useNavigate();
@@ -25,7 +26,10 @@ export const Support = () => {
           </Button>
           <h1 className="text-white text-xl font-bold">EchoEARN</h1>
         </div>
-        <UserProfile name="Dev Watkins" username="@devwatkin" />
+        <UserProfile 
+          name={getUserDisplayName(getTelegramUser())} 
+          username={getUserUsername(getTelegramUser())} 
+        />
       </div>
       
       <div className="p-4">

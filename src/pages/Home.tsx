@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useState, useEffect } from "react";
+import { getCurrentUserId, getTelegramUser, getUserDisplayName, getUserUsername } from "@/utils/telegramUser";
 
 export const Home = () => {
   const navigate = useNavigate();
@@ -28,11 +29,13 @@ export const Home = () => {
   }, []);
 
   const loadUserData = async () => {
-    // Get from Telegram WebApp user ID in production
+    const userId = await getCurrentUserId();
+    if (!userId) return;
+
     const { data: user, error } = await supabase
       .from('users')
       .select('available_balance, total_earnings')
-      .eq('id', '00000000-0000-0000-0000-000000000000')
+      .eq('id', userId)
       .maybeSingle();
 
     if (error) {
@@ -62,21 +65,25 @@ export const Home = () => {
   const loadLeaderboard = async () => {
     const { data: users } = await supabase
       .from('users')
-      .select('id, first_name, username, total_earnings')
+      .select('id, first_name, username, total_earnings, telegram_id')
       .order('total_earnings', { ascending: false })
       .limit(10);
 
     if (users) {
       setLeaderboard(users);
-      // Find current user rank (demo user with telegram_id = 1)
-      const { data: allUsers } = await supabase
-        .from('users')
-        .select('id, total_earnings')
-        .order('total_earnings', { ascending: false });
       
-      if (allUsers) {
-        const currentUserIndex = allUsers.findIndex(u => u.id === users[0]?.id);
-        setUserRank(currentUserIndex + 1);
+      // Find current user rank
+      const currentUserId = await getCurrentUserId();
+      if (currentUserId) {
+        const { data: allUsers } = await supabase
+          .from('users')
+          .select('id, total_earnings')
+          .order('total_earnings', { ascending: false });
+        
+        if (allUsers) {
+          const currentUserIndex = allUsers.findIndex(u => u.id === currentUserId);
+          setUserRank(currentUserIndex >= 0 ? currentUserIndex + 1 : 0);
+        }
       }
     }
   };
@@ -85,7 +92,10 @@ export const Home = () => {
     <div className="min-h-screen bg-background pb-20">
       <div className="flex items-center justify-between p-4 bg-telegram-header">
         <h1 className="text-white text-xl font-bold">EchoEARN</h1>
-        <UserProfile name="Dev Watkins" username="@devwatkin" />
+        <UserProfile 
+          name={getUserDisplayName(getTelegramUser())} 
+          username={getUserUsername(getTelegramUser())} 
+        />
       </div>
       
       <div className="p-4 space-y-6">
